@@ -21,3 +21,4 @@ jobs:
       - run: python benchmarks/replay.py --long
       - run: node --check web/app.js
       - run: node --check web/chat.js
+      - run: node --check web/access.js

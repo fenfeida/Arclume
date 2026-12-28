@@ -19,7 +19,7 @@ python3 arclume.py doctor
 python3 arclume.py web --open
 ```
 
-如果 oneAPI 安装在其他目录，替换首行路径。也可加载环境后用 `bash start.sh` 自动构建并在网页中下载模型。没有桌面环境时省略 `--open`，或改为 `python3 arclume.py serve --ctx 32768`。服务绑定本机回环地址。
+如果 oneAPI 安装在其他目录，替换首行路径。也可加载环境后用 `bash start.sh` 自动构建并在网页中下载模型。没有桌面环境时省略 `--open`，或改为 `python3 arclume.py serve --ctx 32768`。控制台和原生引擎只绑定本机回环地址。带密钥的 API 默认在 `127.0.0.1:18090`，首次启用局域网 HTTPS 需要 OpenSSL 3。详见 [Harness 和 API 接入](../docs/API.md)。
 
 在多卡机器上，根据 `doctor` 报告选择实际总线，例如 `export ARCLUME_GPUS=3,7`。总线按十进制填写。若使用现成模型，设置 `ARCLUME_MODELS`，在该路径下准备 `bl-q4` 和 `bl-dblaze`，再运行 `python3 arclume.py models --verify`。目录说明见[首页](../README.md)。
 

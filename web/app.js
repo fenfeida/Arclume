@@ -4,7 +4,7 @@ const key=document.querySelector('meta[name=arc]').content;
 let latest=null, metric='rate', sending=false, edited=false, chartKey='', messageTimer;
 const num=(x,n=0)=>Number.isFinite(x)?x.toFixed(n):'—';
 const announce=text=>{el('toast').hidden=false;el('toast').textContent=text;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el('toast').hidden=true,5300)};
-const address=p=>'http://127.0.0.1:'+p+'/v1';
+const gateway=s=>'http://127.0.0.1:'+(s.apiPort||18090)+'/';
 const val=k=>Number(el(k).value);
 const isDark=()=>document.documentElement.classList.contains('dark');
 document.documentElement.classList.toggle('dark',localStorage.arcTheme==='dark'||(!localStorage.arcTheme&&matchMedia('(prefers-color-scheme: dark)').matches));
@@ -61,7 +61,7 @@ el('install').onclick=async()=>{
 };
 el('endpoint').onclick=async()=>{
  if(!latest)return;
- try{await navigator.clipboard.writeText(address(latest.port));announce('已复制 API 地址')}catch{announce(address(latest.port))}
+ try{await navigator.clipboard.writeText(gateway(latest)+'v1');announce('已复制本机 API 地址，密钥请在「API 接入」中复制')}catch{announce(gateway(latest)+'v1')}
 };
 function draw(rows){
  const svg=el('chart').firstElementChild,w=el('chart').clientWidth,h=el('chart').clientHeight;
@@ -107,7 +107,8 @@ function paint(s){
  const off=s.status==='off';
  const occupied=off&&s.boards.some(g=>g.used>2);
  el('notice').textContent=s.issue||(!s.server?'还未构建引擎，请先按 README 编译。':occupied?'检测到显卡已有占用，读数为整卡用量。请等显存释放后启动。':s.note);
- el('endpoint').textContent='127.0.0.1:'+s.port+'/v1';
+ el('gateway').href=gateway(s);
+ el('endpoint').textContent=new URL(gateway(s)).host+'/v1';
  el('power').textContent=off?'▶　启动引擎':s.status==='starting'?'取消加载':'停止引擎';
  el('power').classList.toggle('stop',!off);
  el('power').disabled=s.status==='stopping'||s.fetching||occupied||off&&(!s.server||!!s.issue||!!s.model.missing.length);

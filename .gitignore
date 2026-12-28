@@ -26,6 +26,11 @@
 *.safetensors
 __pycache__/
 .env
+.env.local
+*.key
+*.pem
+*.pfx
+Arclume-Client*.zip
 .venv/
 .vscode/
 .DS_Store

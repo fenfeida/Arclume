@@ -1,9 +1,9 @@
 <p align="center"><img src="web/mark.svg" width="76" alt="Arclume"></p>
 <h1 align="center">弧光 · Arclume</h1>
 <p align="center">专为两张 Intel Arc A770 16 GB 设计的 Qwen4 文本推理引擎与本地控制台</p>
-<p align="center"><a href="windows/README.md">Windows</a>　·　<a href="linux/README.md">Linux</a>　·　<a href="benchmarks/README.md">实测与复验</a>　·　<a href="THIRD_PARTY.md">来源与许可</a></p>
+<p align="center"><a href="windows/README.md">Windows</a>　·　<a href="linux/README.md">Linux</a>　·　<a href="docs/API.md">API 接入</a>　·　<a href="benchmarks/README.md">实测与复验</a>　·　<a href="THIRD_PARTY.md">来源与许可</a></p>
 
-Arclume 基于 Xenithium / B-Line 和 S842 系列优化。两张卡以 TP2 共同运行一个 Qwen4-35B-A3B INT4 实例，使用推测解码、INT8 KV 缓存和单请求队列。支持 4K、8K、16K、32K、64K、128K、256K 窗口。当前版本面向单机、单用户、纯文本推理。
+Arclume 基于 Xenithium / B-Line 和 S842 系列优化。两张卡以 TP2 共同运行一个 Qwen4-35B-A3B INT4 实例，使用推测解码、INT8 KV 缓存和单请求队列。支持 4K、8K、16K、32K、64K、128K、256K 窗口。支持本机及可信局域网的纯文本客户端，共用一个推理槽位。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/console-dark.png">
@@ -61,8 +61,16 @@ python arclume.py web --open
 - `models --draft both` 下载主模型和两个草稿。加 `--verify` 只读校验，`--metadata-only` 跳过权重分片。控制台的就绪判定按文件大小，外部导入的目录建议先做完整校验。
 - `python arclume.py doctor --gpus 3,7` 仅示范如何选卡。换成本机实际总线，后续启动时使用同样选项，或设置 `ARCLUME_GPUS`。仅有两张合适显卡时可省略。
 - `python arclume.py web --ctx 131072 --open` 以 128K 打开控制台。256K 使用 `--ctx 262144`。可加 `--draft mix` 或 `--draft dblaze` 选择草稿。
-- 无需网页时运行 `python arclume.py serve --ctx 32768`。等待 `READY` 后访问 `http://127.0.0.1:18089/v1/chat/completions`，模型名为 `qwen4-35b-a3b`。同一对显卡同时使用一种启动方式。
-- 网页与推理端口可分别用 `--web-port` 和 `--port` 修改。默认仅绑定 `127.0.0.1`。推理接口面向可信的本机客户端，没有公网访问认证，请勿转发到外网。
+- 无需网页时运行 `python arclume.py serve --ctx 32768`。等待 `READY` 后即可调用下方 API。同一对显卡同时使用一种启动方式。
+- 控制台、原生端口和带认证的 API 分别使用 `--web-port`、`--port` 和 `--api-port`。控制台与无密钥的原生端口只绑定本机，请勿将它们转发到其他设备。
+
+## 接入 Harness
+
+启动引擎后，点击控制台「API 接入」或打开[接入页](http://127.0.0.1:18090/)，在客户端选择 **OpenAI Compatible**，填写模型 `qwen4-35b-a3b` 和接入页复制的弧光密钥。建议先使用 Chat Completions，最大并发设为 1。
+
+- **本机**　Base URL 为 `http://127.0.0.1:18090/v1`。
+- **局域网**　默认关闭。在接入页选择可信网卡的地址与前缀，启用 HTTPS 后，下载局域网接入包。在其他电脑指定包内的服务器证书，并单独输入密钥。共享设置立即生效，重启后保留。
+- **验证**　解压接入包并运行 `python connect.py --chat`。详见 [API、证书和防火墙配置](docs/API.md) 和 [客户端说明](examples/harness/README.md)。
 
 ## 窗口与速度
 
@@ -86,6 +94,7 @@ python -m unittest discover -s tests -v
 python benchmarks/replay.py
 node --check web/app.js
 node --check web/chat.js
+node --check web/access.js
 ```
 
 代码沿用 [Apache License 2.0](LICENSE)，第三方文件保留各自许可。请阅读 [NOTICE](NOTICE) 和 [来源与变更](THIRD_PARTY.md)。仓库不包含权重、厂商编译工具、驱动文件和本机生成物。

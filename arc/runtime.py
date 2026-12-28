@@ -97,7 +97,7 @@ class Engine:
             return dict(status=self.status,note=self.note,issue=self.issue,work=self.work,
                 config=self.config,loaded=self.loaded,boards=self.gpus,history=self.history[-60:],
                 model=dl.inventory(self.draft),server=SERVER.is_file(),draft=self.draft,
-                fetching=self.downloading,port=self.port,platform='Windows' if WIN else 'Linux')
+                fetching=self.downloading,port=self.port,apiPort=getattr(self,'api_port',18090),platform='Windows' if WIN else 'Linux')
     def save(self,params):
         cfg=validate(params)
         with self.lock:

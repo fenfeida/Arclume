@@ -41,6 +41,6 @@ py -3 arclume.py web --open
 - **编译失败**　查看 `windows/logs` 里对应单元的日志。内存紧张时尝试 `--jobs 1`。中断后可重跑 `build` 使用已有单元。切换工具链、更新驱动或改动公共头文件后，退出服务并把 `windows/build` 移到另一个空位置，再显式运行 `build` 做全量重建。
 - **设备检测失败**　确认两张显卡都能使用 Intel Level Zero，两个设备 ID 均为 `56a0`，且所选总线无重复。进程在启动前后分别复核卡号。支持的机器无需使用管理员权限启动网页。
 - **温度或显存异常**　采样来自 Intel Graphics Control Library 和 Windows 显存计数器，功耗为能量差值估算。专用显存包括其他程序的占用。温度不可读、卡上已有较大显存占用或温度过高时会拒绝启动。检查驱动、退出占用双卡的程序，待温度正常再试。
-- **加载或端口冲突**　查看仓库根目录 `.local/engine-*.log` 的末尾。程序不会接管已有的推理进程。必要时使用 `--port` 和 `--web-port` 选择空闲端口。停止服务后等待两卡释放。
+- **加载或端口冲突**　查看仓库根目录 `.local/engine-*.log` 的末尾。程序不会接管已有的推理进程。必要时使用 `--port`、`--web-port` 和 `--api-port` 选择空闲端口。停止服务后等待两卡释放。
 
-[模型配置和 API](../README.md) · [复验脚本](../benchmarks/README.md)
+[模型配置](../README.md) · [Harness、HTTPS 和防火墙](../docs/API.md) · [复验脚本](../benchmarks/README.md)
