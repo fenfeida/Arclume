@@ -1,0 +1,481 @@
+// Modified for Arclume S842, dual Arc A770, 2026. See NOTICE.
+#include <cstdio>
+// Local DG2 port: corrected native sqrt for positive norms.
+#include "arc_sqrt.hpp"
+// Modified locally in 2026 for Intel DG2: split DPAS and row-based loads.
+#include "arc_dg2.hpp"
+// Xenithium · GDN prefill recurrence as a chunked bf16-DPAS scan.
+#include "xenithium/kernels/linear_attention/gdn_scan.hpp"
+
+#include <sycl/ext/intel/esimd.hpp>
+
+#include <functional>
+#include <stdexcept>
+
+#include "xenithium/kernels/rows.hpp"
+
+namespace xenithium::kernels {
+namespace {
+
+namespace esimd = sycl::ext::intel::esimd;
+namespace xmx = esimd::xmx;
+using bf16 = gdn_bf16;
+
+
+// The same three partial products, in order, updating four actual rows.
+inline esimd::simd<float,64> acc4(esimd::simd<float,64> v,esimd::simd<bf16,256> h,esimd::simd<bf16,256> l,
+                                      esimd::simd<bf16,64> a,esimd::simd<bf16,64> b) SYCL_ESIMD_FUNCTION {
+#pragma unroll
+  for(int t=0;t<2;t++){
+    esimd::simd<bf16,128> hh,ll;
+#pragma unroll
+    for(int j=0;j<8;j++){
+      hh.select<16,1>(j*16)=h.select<16,1>(j*32+16*t);
+      ll.select<16,1>(j*16)=l.select<16,1>(j*32+16*t);
+    }
+    esimd::simd<float,32> z;
+#pragma unroll
+    for(int j=0;j<4;j++)z.select<8,1>(j*8)=v.select<8,1>(j*16+8*t);
+    z=xmx::dpas<8,4,float,float,bf16,bf16>(z,hh,a);
+    z=xmx::dpas<8,4,float,float,bf16,bf16>(z,ll,a);
+    z=xmx::dpas<8,4,float,float,bf16,bf16>(z,hh,b);
+#pragma unroll
+    for(int j=0;j<4;j++)v.select<8,1>(j*16+8*t)=z.select<8,1>(j*8);
+  }
+  return v;
+}
+
+template<int Mode> class GsPack374;
+constexpr int kD = kGdnDim;  // 128
+constexpr int kC = kGdnChunk;  // 64 rows per chunk
+constexpr int kItems = 32;  // packing stage
+// Per (chunk,value head); DG2 uses two contiguous 8-column tiles for each logical 16 columns.
+// B blocks are 128 bf16 (16 k x 8 n, VNNI: element
+// ((k % 16) / 2) * 16 + (n % 8) * 2 + (k & 1)).
+constexpr size_t kWkE = static_cast<size_t>(kC) * kD;  // Wk^T: k = c, n = i, blocks [ib 4][cb 8]; Qg^T the same
+constexpr size_t kKtE = kWkE;  // Kt: k = i, n = c, blocks [cb 8][ib 4]
+constexpr size_t kMtE = static_cast<size_t>(kC) * kC;  // M^T: k = j, n = i, blocks [ib 4][jb 4] (jb <= ib written)
+constexpr size_t kUvE = static_cast<size_t>(kD) * kC;  // Uv^T fp32 [r 128][i 64]
+
+// SLM block load / store of a multiple of 256 bytes (one message moves at most 256 bytes).
+template <class T, int N>
+inline esimd::simd<T, N> sld(uint32_t off) SYCL_ESIMD_FUNCTION {
+  constexpr int P = 256 / sizeof(T);
+  if constexpr (N <= P) {
+    return esimd::slm_block_load<T, N>(off);
+  } else {
+    esimd::simd<T, N> v;
+#pragma unroll
+    for (int k = 0; k < N / P; ++k) v.template select<P, 1>(k * P) = esimd::slm_block_load<T, P>(off + k * 256);
+    return v;
+  }
+}
+template <class T, int N>
+inline void sst(uint32_t off, esimd::simd<T, N> v) SYCL_ESIMD_FUNCTION {
+  constexpr int P = 256 / sizeof(T);
+  if constexpr (N <= P) {
+    esimd::slm_block_store<T, N>(off, v);
+  } else {
+#pragma unroll
+    for (int k = 0; k < N / P; ++k) esimd::slm_block_store<T, P>(off + k * 256, v.template select<P, 1>(k * P));
+  }
+}
+inline float exp1(float x) SYCL_ESIMD_FUNCTION { return esimd::exp(esimd::simd<float, 1>(x))[0]; }
+
+// rows [2][128] fp32 -> bf16 pairs as dwords, transposed to [64 c pairs][2 rows] (a VNNI fragment)
+inline esimd::simd<uint32_t, 128> frag(esimd::simd<float, 2 * kD> rows) SYCL_ESIMD_FUNCTION {
+  esimd::simd<bf16, 2 * kD> b(rows);
+  esimd::simd<uint32_t, 2 * kD / 2> d = b.template bit_cast_view<uint32_t>();
+  esimd::simd<uint32_t, 128> t;
+#pragma unroll
+  for (int r = 0; r < 2; ++r) t.template select<64, 2>(r) = d.template select<64, 1>(r * 64);
+  return t;
+}
+
+inline int clamp_accept(int a) { return a < 0 ? 0 : (a > kGdnRows ? kGdnRows : a); }
+
+}  // namespace
+
+template<int Mode> sycl::event pack374(sycl::queue &q, const GdnShape &sh, int m, int pos, const int32_t *accept, const float *qn, const float *kn, const float *cv,
+                     const float *gate, const float *lgate, float *S, bf16 *o, const GdnScanScratch &sc, const GdnScanNorm &nm, int part, int snap_pos,
+                     sycl::event *pre_ev, const int32_t *rec, size_t slot_S) {
+  if (rec && part != 0) throw std::invalid_argument("gdn_scan: the snapshot split takes the host's position and state");
+  const int vh = sh.vh(), rep = sh.rep(), KW = sh.key_w(), VW = sh.val_w(), CC = sh.conv_ch();
+  const int nmax = gdn_scan_max_chunks(m);
+  if (nmax == 0) return {};
+  bf16 *wk = sc.wk, *qg = sc.qg, *kt = sc.kt, *mt = sc.mt, *ktl = sc.kt_lo;
+  float *uv = sc.uv, *gcv = sc.gc;
+
+  // ---- pre: one work-group of 32 items per (chunk, value head); nothing here reads S (part 2 reuses part 1's)
+  sycl::event pre;
+  if (part != 2) pre = q.parallel_for<GsPack374<Mode>>(sycl::nd_range<1>(static_cast<size_t>(nmax) * vh * kItems, kItems), [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+    // SLM (bytes), 64 KB (more halves the resident work-groups):
+    // kKh / kKl K^T hi / lo: k = c, n = j, blocks [cb 8][jb 4] (gram B; Wk^T A source)
+    // kTT T^T rows fp32 [l][i] (phases 2-3), then
+    // kV V^T (exact bf16): k = c, n = l, blocks [cb 8][lb 4] (Uv^T A source, phase 4)
+    // kTh / kTl Ti^T hi / lo: k = l, n = i, blocks [lb 4][ib 4] (phase 4 B)
+    constexpr uint32_t kKh = 0, kKl = 16384, kTT = 32768, kV = 32768, kTh = 49152, kTl = 57344;
+    esimd::slm_init<65536>();
+    const int grp = static_cast<int>(it.get_group(0)), li = static_cast<int>(it.get_local_id(0));
+    const int ch = grp / vh, hv = grp % vh, khh = hv / rep;
+    const int A = clamp_accept(accept[0]), T = A + m;
+    int lead, full;
+    gdn_scan_split((rec ? rec[kSegPos] : pos) - A, T, lead, full);
+    if (ch >= full) return;  // uniform per work-group
+    const int s = lead + ch * kC;
+    const size_t unit = static_cast<size_t>(ch) * vh + hv;
+
+    // g = cumsum of ln decay over the chunk's rows (in order, fp32), beta
+    esimd::simd<float, kC> lg, bv;
+#pragma unroll
+    for (int h = 0; h < kC / 16; ++h) {
+      const esimd::simd<uint32_t, 16> rowi(static_cast<uint32_t>(s + h * 16), 1);
+      lg.select<16, 1>(h * 16) = esimd::gather<float, 16>(lgate, (rowi * static_cast<uint32_t>(vh) + hv) * 4u);
+      bv.select<16, 1>(h * 16) = esimd::gather<float, 16>(gate, (rowi * static_cast<uint32_t>(2 * vh) + (vh + hv)) * 4u);
+    }
+    esimd::simd<float, kC> g;
+    {
+      float run = 0.f;
+#pragma unroll
+      for (int i = 0; i < kC; ++i) {
+        run += static_cast<float>(lg[i]);
+        g[i] = run;
+      }
+    }
+    const float glast = static_cast<float>(g[kC - 1]);
+
+    // phase 1, rows i0.. i0 + 1: K^T hi / lo -> SLM; Qg^T and Kt -> global
+    const int i0 = li * 2, ib0 = i0 / 16;
+    esimd::simd<uint32_t, 128> voff;  // dword offsets of this item's fragment in [cb][jb] blocks
+    {
+      const esimd::simd<uint32_t, 128> ln(0, 1);
+      const esimd::simd<uint32_t, 128> p = ln >> 1, r = ln & 1;
+      voff = ((((p >> 3) * 4 + ib0) * 128) + (p & 7) * 16 + (i0 % 16) + r) * 4u;
+    }
+    esimd::simd<float, 2 * kD> kr, qr;
+#pragma unroll
+    for (int r = 0; r < 2; ++r) {
+      const size_t row = static_cast<size_t>(s + i0 + r);
+      kr.select<kD, 1>(r * kD) = esimd::block_load<float, kD>(kn + row * KW + khh * kD);
+      qr.select<kD, 1>(r * kD) = esimd::block_load<float, kD>(qn + row * KW + khh * kD);
+    }
+    {
+      const esimd::simd<bf16, 2 * kD> kh(kr);
+      esimd::simd<uint32_t, 128> fh = frag(kr), fl = frag(kr - esimd::simd<float, 2 * kD>(kh));
+#pragma unroll
+      for (int h = 0; h < 4; ++h) {
+        esimd::slm_scatter<uint32_t, 32>(voff.select<32, 1>(h * 32) + kKh, fh.select<32, 1>(h * 32));
+        esimd::slm_scatter<uint32_t, 32>(voff.select<32, 1>(h * 32) + kKl, fl.select<32, 1>(h * 32));
+      }
+    }
+    {
+      esimd::simd<float, 2 * kD> qs, ks;
+#pragma unroll
+      for (int r = 0; r < 2; ++r) {
+        const float gi = static_cast<float>(g[i0 + r]);
+        qs.select<kD, 1>(r * kD) = qr.select<kD, 1>(r * kD) * exp1(gi);
+        ks.select<kD, 1>(r * kD) = kr.select<kD, 1>(r * kD) * exp1(glast - gi);
+      }
+      // Qg^T: blocks [ib][cb], this item's [64 c pairs][2 rows] fragment by dword scatter
+      {
+        const esimd::simd<uint32_t, 128> ln(0, 1);
+        const esimd::simd<uint32_t, 128> p = ln >> 1, r = ln & 1;
+        esimd::simd<uint32_t, 128> qoff = ((((i0 / 8) * 8 + (p >> 3)) * 64) + (p & 7) * 8 + (i0 % 8) + r) * 4u;
+        esimd::simd<uint32_t, 128> fq = frag(qs);
+        uint32_t *q32 = reinterpret_cast<uint32_t *>(qg + unit * kWkE);
+#pragma unroll
+        for (int h = 0; h < 4; ++h) esimd::scatter<uint32_t, 32>(q32, qoff.select<32, 1>(h * 32), fq.select<32, 1>(h * 32));
+      }
+      // Kt: blocks [cb][ib], 64 bf16 per c block (this item's 2 row pairs)
+      bf16 *ku = kt + unit * kKtE;
+#pragma unroll
+      for (int cb = 0; cb < 8; ++cb) {
+        esimd::simd<float, 32> o64;
+#pragma unroll
+        for (int pp = 0; pp < 1; ++pp) {
+          o64.select<16, 2>(pp * 32) = ks.select<16, 1>((2 * pp) * kD + cb * 16);
+          o64.select<16, 2>(pp * 32 + 1) = ks.select<16, 1>((2 * pp + 1) * kD + cb * 16);
+        }
+        esimd::simd<bf16, 32> oh(o64);
+        esimd::simd<bf16,32> ol(o64-esimd::simd<float,32>(oh));
+#pragma unroll
+        for(int half=0;half<2;++half){
+          esimd::simd<bf16,16> h32,l32;
+#pragma unroll
+          for(int pp=0;pp<1;++pp){
+            h32.select<16,1>(pp*16)=oh.select<16,1>(pp*32+half*16);
+            l32.select<16,1>(pp*16)=ol.select<16,1>(pp*32+half*16);
+          }
+          int dst=((cb*2+half)*4+ib0)*128+((i0%16)/2)*16;
+          esimd::block_store<bf16,16>(ku+dst,h32);
+          esimd::block_store<bf16,16>(ktl+unit*kKtE+dst,l32);
+        }
+      }
+    }
+    esimd::barrier();
+
+    // phase 2, rows i0.. i0 + 1: [K; Q] rows x K^T on DPAS (hi / lo: hh + lh + hl) -> gram rows;
+    // T^T rows to SLM (K K^T is symmetric: row l gives T[i][l] = b_i e^(g_i - g_l) k_i.k_l, i > l);
+    // M rows -> M^T blocks
+    {
+      esimd::simd<float, 4 * 64> acc(0.f);  // [jb][4 rows: 2 k, 2 q][16 j]
+#pragma unroll 1
+      for (int cb = 0; cb < 8; ++cb) {
+        esimd::simd<float, 64> af;
+#pragma unroll
+        for (int r = 0; r < 2; ++r) {
+          af.select<16, 1>(r * 16) = esimd::block_load<float,16>(kn+size_t(s+i0+r)*KW+khh*kD+cb*16);
+          af.select<16, 1>((2 + r) * 16) = esimd::block_load<float,16>(qn+size_t(s+i0+r)*KW+khh*kD+cb*16);
+        }
+        const esimd::simd<bf16, 64> ah(af);
+        const esimd::simd<bf16, 64> al(af - esimd::simd<float, 64>(ah));
+#pragma unroll
+        for (int jb = 0; jb < 4; ++jb) {
+          const uint32_t off = static_cast<uint32_t>((cb * 4 + jb) * 512);
+          const esimd::simd<bf16, 256> bh = sld<bf16, 256>(kKh + off), bl = sld<bf16, 256>(kKl + off);
+          esimd::simd<float, 64> a = acc.select<64, 1>(jb * 64);
+          if constexpr(Mode==1||Mode==3||Mode==4){
+            a=acc4(a,bh,bl,ah,al);
+          }else{
+          a = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(a, bh, ah);
+          a = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(a, bl, ah);
+          a = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(a, bh, al);
+          }
+          acc.select<64, 1>(jb * 64) = a;
+        }
+      }
+      esimd::simd<float, 2 * kC> qk;
+      const esimd::simd<int32_t, kC> jj(0, 1);
+#pragma unroll
+      for (int r = 0; r < 2; ++r) {
+        esimd::simd<float, kC> kkr, qkr;
+#pragma unroll
+        for (int jb = 0; jb < 4; ++jb) {
+          kkr.select<16, 1>(jb * 16) = acc.select<16, 1>(jb * 64 + r * 16);
+          qkr.select<16, 1>(jb * 16) = acc.select<16, 1>(jb * 64 + (2 + r) * 16);
+        }
+        const int i = i0 + r;
+        const float gi = static_cast<float>(g[i]);
+        esimd::simd<float, kC> at = g - gi;  // T^T row i: entries t > i
+        at.merge(0.f, at > 0.f);
+        esimd::simd<float, kC> tt = esimd::exp(at) * bv * kkr;
+        tt.merge(0.f, jj <= i);
+        sst<float, kC>(kTT + static_cast<uint32_t>(i * kC * 4), tt);
+        esimd::simd<float, kC> am = gi - g;  // M row i: entries j <= i
+        am.merge(0.f, am > 0.f);
+        esimd::simd<float, kC> mr = esimd::exp(am) * qkr;
+        mr.merge(0.f, jj > i);
+        qk.select<kC, 1>(r * kC) = mr;
+      }
+      bf16 *mu = mt + unit * kMtE;
+#pragma unroll
+      for (int p = 0; p < kC / 2; ++p) {
+        const int jb = p / 8;
+        if (jb <= ib0) {
+          esimd::simd<float, 4> v8 = qk.bit_cast_view<float, 2, kC>().select<2, 1, 2, 1>(0, 2 * p).read();
+          esimd::block_store<bf16, 4>(mu + ((i0 / 8) * 4 + jb) * 128 + (p % 8) * 16 + (i0 % 8) * 2, esimd::simd<bf16, 4>(v8));
+        }
+      }
+    }
+    esimd::barrier();
+
+    // phase 3: Ti columns j0.. j0 + 1, forward substitution in column form (fp32): once x_l is final,
+    // x_i -= T[i][l] x_l for all i (T^T row l, zero for i <= l); rows l < j0 hold x_l = 0 (no-ops).
+    // Then Ti^T hi / lo blocks (k = l: this item's 2 l pairs, n = i): 64 bf16 per i block.
+    {
+      const int j0 = li * 2;
+      esimd::simd<float, 2 * kC> x(0.f);
+#pragma unroll
+      for (int c = 0; c < 2; ++c) x[c * kC + j0 + c] = 1.f;
+      if constexpr(Mode==5){
+        if(j0<16){
+#pragma unroll
+          for(int l=0;l<16;l++){
+            const auto t0=sld<float,16>(kTT+uint32_t(l*kC+0)*4u);
+            const auto t16=sld<float,16>(kTT+uint32_t(l*kC+16)*4u);
+            const auto t32=sld<float,16>(kTT+uint32_t(l*kC+32)*4u);
+            const auto t48=sld<float,16>(kTT+uint32_t(l*kC+48)*4u);
+#pragma unroll
+            for(int c=0;c<2;c++){
+              float xl=x[c*kC+l];
+              x.select<16,1>(c*kC+0)-=t0*xl;
+              x.select<16,1>(c*kC+16)-=t16*xl;
+              x.select<16,1>(c*kC+32)-=t32*xl;
+              x.select<16,1>(c*kC+48)-=t48*xl;
+            }
+          }
+        }
+        if(j0<32){
+#pragma unroll
+          for(int l=16;l<32;l++){
+            const auto t16=sld<float,16>(kTT+uint32_t(l*kC+16)*4u);
+            const auto t32=sld<float,16>(kTT+uint32_t(l*kC+32)*4u);
+            const auto t48=sld<float,16>(kTT+uint32_t(l*kC+48)*4u);
+#pragma unroll
+            for(int c=0;c<2;c++){
+              float xl=x[c*kC+l];
+              x.select<16,1>(c*kC+16)-=t16*xl;
+              x.select<16,1>(c*kC+32)-=t32*xl;
+              x.select<16,1>(c*kC+48)-=t48*xl;
+            }
+          }
+        }
+        if(j0<48){
+#pragma unroll
+          for(int l=32;l<48;l++){
+            const auto t32=sld<float,16>(kTT+uint32_t(l*kC+32)*4u);
+            const auto t48=sld<float,16>(kTT+uint32_t(l*kC+48)*4u);
+#pragma unroll
+            for(int c=0;c<2;c++){
+              float xl=x[c*kC+l];
+              x.select<16,1>(c*kC+32)-=t32*xl;
+              x.select<16,1>(c*kC+48)-=t48*xl;
+            }
+          }
+        }
+        if(j0<64){
+#pragma unroll
+          for(int l=48;l<64;l++){
+            const auto t48=sld<float,16>(kTT+uint32_t(l*kC+48)*4u);
+#pragma unroll
+            for(int c=0;c<2;c++){
+              float xl=x[c*kC+l];
+              x.select<16,1>(c*kC+48)-=t48*xl;
+            }
+          }
+        }
+      }else{
+      for (int lb = j0 / 8; lb < kC / 8; ++lb) {
+#pragma unroll
+        for (int u = 0; u < 8; ++u) {
+          const int l = lb * 8 + u;
+          const esimd::simd<float, kC> tl = sld<float, kC>(kTT + static_cast<uint32_t>(l * kC * 4));
+#pragma unroll
+          for (int c = 0; c < 2; ++c) {
+            const float xl = static_cast<float>(x[c * kC + l]);
+            x.select<kC, 1>(c * kC) -= tl * xl;
+          }
+        }
+      }
+      }
+#pragma unroll
+      for (int ib = 0; ib < 4; ++ib) {
+        esimd::simd<float, 32> o64;
+#pragma unroll
+        for (int pp = 0; pp < 1; ++pp) {
+          o64.select<16, 2>(pp * 32) = x.select<16, 1>((2 * pp) * kC + ib * 16);
+          o64.select<16, 2>(pp * 32 + 1) = x.select<16, 1>((2 * pp + 1) * kC + ib * 16);
+        }
+        esimd::simd<bf16, 32> oh(o64);
+        const esimd::simd<bf16, 32> ol(o64 - esimd::simd<float, 32>(oh));
+        const uint32_t off = static_cast<uint32_t>((((j0 / 16) * 4 + ib) * 256 + ((j0 % 16) / 2) * 32) * 2);
+        esimd::slm_block_store<bf16, 32>(kTh + off, oh);
+        esimd::slm_block_store<bf16, 32>(kTl + off, ol);
+      }
+    }
+    esimd::barrier();
+    // V^T into the T^T region (phase 3 is done reading it)
+    {
+      esimd::simd<float, 2 * kD> vr;
+#pragma unroll
+      for (int r = 0; r < 2; ++r) vr.select<kD, 1>(r * kD) = esimd::block_load<float, kD>(cv + static_cast<size_t>(s + i0 + r) * CC + 2 * KW + hv * kD);
+      esimd::simd<uint32_t, 128> fv = frag(vr);
+#pragma unroll
+      for (int h = 0; h < 4; ++h) esimd::slm_scatter<uint32_t, 32>(voff.select<32, 1>(h * 32) + kV, fv.select<32, 1>(h * 32));
+    }
+    esimd::barrier();
+
+    // phase 4, rows c0.. c0 + 3 of the 128 dims: Uv^T = (V^T diag b) Ti^T and Wk^T = (K^T diag(b e^g)) Ti^T
+    // on DPAS. A operands (4 c x 16 l) come from the VNNI blocks by stride-2 selects, scaled in fp32,
+    // split hi / lo.
+    {
+      const int c0 = li * 4, cb = c0 / 16, cq = c0 % 16;
+      esimd::simd<float, kC> sw = bv * esimd::exp(g);
+      esimd::simd<float, 4 * 64> au(0.f), aw(0.f);  // [ib][4 c][16 i]
+#pragma unroll 1
+      for (int lb = 0; lb < 4; ++lb) {
+        const uint32_t boff = static_cast<uint32_t>((cb * 4 + lb) * 512 + cq*32);
+        esimd::simd<bf16, 128> vb = sld<bf16, 128>(kV + boff), khb = sld<bf16, 128>(kKh + boff), klb = sld<bf16, 128>(kKl + boff);
+        const esimd::simd<float, 16> b16 = bv.select<16, 1>(lb * 16), w16 = sw.select<16, 1>(lb * 16);
+        esimd::simd<float, 64> fu, fw;
+#pragma unroll
+        for (int c = 0; c < 4; ++c) {
+          const int cc = c, sel = (cc / 2) * 32 + (cc & 1);
+          // Reconstitute f32 explicitly. The old eight-row kernel fed a
+          // full-width f32 mul, not a mixed bf x f32 mul, into the split.
+          auto vu=vb.bit_cast_view<uint16_t>().select<16,2>(sel).read();
+          esimd::simd<uint32_t,16> vx=esimd::simd<uint32_t,16>(vu)<<16;
+          fu.select<16, 1>(c * 16)=vx.bit_cast_view<float>().read()*b16;
+          fw.select<16, 1>(c * 16) = (esimd::simd<float, 16>(khb.select<16, 2>(sel)) + esimd::simd<float, 16>(klb.select<16, 2>(sel))) * w16;
+        }
+        const esimd::simd<bf16, 64> uh(fu), wh(fw);
+        const esimd::simd<bf16, 64> ul(fu - esimd::simd<float, 64>(uh)), wl(fw - esimd::simd<float, 64>(wh));
+#pragma unroll
+        for (int ib = 0; ib < 4; ++ib) {
+          const uint32_t toff = static_cast<uint32_t>((lb * 4 + ib) * 512);
+          const esimd::simd<bf16, 256> th = sld<bf16, 256>(kTh + toff), tl = sld<bf16, 256>(kTl + toff);
+          esimd::simd<float, 64> xa = au.select<64, 1>(ib * 64), ya = aw.select<64, 1>(ib * 64);
+          if constexpr(Mode==2||Mode==3){
+            // Combine the two independent operands into all eight rows.
+            esimd::simd<float,128> xy;
+            esimd::simd<bf16,128> hw,lw;
+            xy.select<64,1>(0)=xa;xy.select<64,1>(64)=ya;
+            hw.select<64,1>(0)=uh;hw.select<64,1>(64)=wh;
+            lw.select<64,1>(0)=ul;lw.select<64,1>(64)=wl;
+            xy=::arc_dg2::dpas<8,8,float,float,bf16,bf16>(xy,th,hw);
+            xy=::arc_dg2::dpas<8,8,float,float,bf16,bf16>(xy,tl,hw);
+            xy=::arc_dg2::dpas<8,8,float,float,bf16,bf16>(xy,th,lw);
+            xa=xy.select<64,1>(0);ya=xy.select<64,1>(64);
+          }else if constexpr(Mode==4){
+            xa=acc4(xa,th,tl,uh,ul);
+            ya=acc4(ya,th,tl,wh,wl);
+          }else{
+          xa = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(xa, th, uh);
+          xa = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(xa, tl, uh);
+          xa = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(xa, th, ul);
+          ya = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(ya, th, wh);
+          ya = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(ya, tl, wh);
+          ya = ::arc_dg2::dpas<8, 4, float, float, bf16, bf16>(ya, th, wl);
+          }
+          au.select<64, 1>(ib * 64) = xa;
+          aw.select<64, 1>(ib * 64) = ya;
+        }
+      }
+      float *uu = uv + unit * kUvE;
+#pragma unroll
+      for (int c = 0; c < 4; ++c) {
+        esimd::simd<float, kC> row;
+#pragma unroll
+        for (int ib = 0; ib < 4; ++ib) row.select<16, 1>(ib * 16) = au.select<16, 1>(ib * 64 + c * 16);
+        esimd::block_store<float, kC>(uu + (c0 + c) * kC, row);
+      }
+      // Wk^T blocks [ib][cb]: this item's 4 c pairs are 124 contiguous bf16
+      bf16 *wu = wk + unit * kWkE;
+#pragma unroll
+      for (int ib = 0; ib < 4; ++ib) {
+        esimd::simd<float, 64> ow;
+#pragma unroll
+        for (int p = 0; p < 2; ++p) {
+          ow.select<16, 2>(p * 32) = aw.select<16, 1>(ib * 64 + (2 * p) * 16);
+          ow.select<16, 2>(p * 32 + 1) = aw.select<16, 1>(ib * 64 + (2 * p + 1) * 16);
+        }
+#pragma unroll
+        for(int half=0;half<2;++half){
+          esimd::simd<bf16,32> w64;
+#pragma unroll
+          for(int pair=0;pair<2;++pair) w64.select<16,1>(pair*16)=ow.select<16,1>(pair*32+half*16);
+          esimd::block_store<bf16,32>(wu+((ib*2+half)*8+cb)*128+(cq/2)*16,w64);
+        }
+      }
+      if (li == 0) gcv[unit] = exp1(glast);
+    }
+  });
+  return pre;
+}
+sycl::event gdn_scan_pack_dg2(sycl::queue &q, const GdnShape &sh, int m, int pos, const int32_t *accept, const float *qn, const float *kn, const float *cv,
+                     const float *gate, const float *lgate, float *S, bf16 *o, const GdnScanScratch &sc, const GdnScanNorm &nm, int part, int snap_pos,
+                     sycl::event *pre_ev, const int32_t *rec, size_t slot_S){
+  static const bool live=std::fputs("Q4_GP376 verified mode 3\n",stderr)>=0;(void)live;
+  return pack374<3>(q,sh,m,pos,accept,qn,kn,cv,gate,lgate,S,o,sc,nm,part,snap_pos,pre_ev,rec,slot_S);
+}
+} // namespace xenithium::kernels

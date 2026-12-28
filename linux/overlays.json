@@ -1,0 +1,28 @@
+{
+  "objects": [
+    "night282/src/step293/model.cpp",
+    "sprint616/src/step827/dflash.cpp",
+    "opt117/src/step234/l0.cpp",
+    "night322/src/step411/prefill.cpp",
+    "sprint616/src/step827/batch_engine.cpp"
+  ],
+  "plugins": {
+    "gr619": "sprint616/src/gr619.cpp",
+    "vocab819": "sprint616/src/vocab819.cpp",
+    "bcast343": "night322/src/bcast343.cpp",
+    "pfx350": "night322/src/pfx350.cpp",
+    "scan379": "night322/src/scan379.cpp",
+    "pack376": "night322/src/pack376.cpp",
+    "qa842": "sprint616/src/qa842.cpp",
+    "panel367": "night322/src/panel367.cpp",
+    "wm181": "opt117/src/wm181.cpp",
+    "ff674": "sprint616/src/ff674.cpp",
+    "fr699": "sprint616/src/fr699.cpp",
+    "merge152": "opt117/src/merge152.cpp",
+    "gd686": "sprint616/src/gd686.cpp",
+    "gd842": "sprint616/src/gd842.cpp",
+    "pf718": "sprint616/src/pf718.cpp",
+    "op842": "sprint616/src/op842.cpp",
+    "rt683": "sprint616/src/rt683.cpp"
+  }
+}

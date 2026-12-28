@@ -1,0 +1,95 @@
+{
+  "engine": "arclume.exe",
+  "build": "S842 from source, Windows",
+  "draft": "mix",
+  "context": 262144,
+  "sha256": "1909e86686f6c1a811d9b5ff97d021c2ad70b9ce2757392db3361d810b78653c",
+  "web_arithmetic": true,
+  "b1": {
+    "kind": "chat-t06-1",
+    "input_tokens": 115,
+    "output_tokens": 512,
+    "ttft_s": 0.19363920000614598,
+    "timed_tokens": 512,
+    "decode_s": 2.716997099982109,
+    "wall_s": 2.9106831999961287,
+    "windows_no_draft_match": true
+  },
+  "panel_ok": true,
+  "131072": [
+    {
+      "context": 131072,
+      "trial": 0,
+      "input": 130816,
+      "output": 256,
+      "cached": 0,
+      "first_s": 37.21202,
+      "last_s": 38.47124,
+      "wall_s": 38.47128,
+      "exact": true,
+      "ordered": true,
+      "found": 3,
+      "tokens_per_s": 202.5
+    },
+    {
+      "context": 131072,
+      "trial": 1,
+      "input": 130816,
+      "output": 256,
+      "cached": 0,
+      "first_s": 36.94428,
+      "last_s": 38.1216,
+      "wall_s": 38.12164,
+      "exact": true,
+      "ordered": true,
+      "found": 3,
+      "tokens_per_s": 216.587
+    }
+  ],
+  "262144": [
+    {
+      "context": 262144,
+      "trial": 0,
+      "input": 261888,
+      "output": 256,
+      "cached": 0,
+      "first_s": 75.73745,
+      "last_s": 77.3022,
+      "wall_s": 77.30224,
+      "exact": true,
+      "ordered": true,
+      "found": 3,
+      "tokens_per_s": 162.961
+    },
+    {
+      "context": 262144,
+      "trial": 1,
+      "input": 261888,
+      "output": 256,
+      "cached": 0,
+      "first_s": 75.72971,
+      "last_s": 77.09204,
+      "wall_s": 77.0921,
+      "exact": true,
+      "ordered": true,
+      "found": 3,
+      "tokens_per_s": 187.172
+    }
+  ],
+  "os": "Windows 11 x64",
+  "driver": "32.0.101.9261",
+  "ram_gib": 32,
+  "boards": [
+    "Intel Arc A770 16 GB",
+    "Intel Arc A770 16 GB"
+  ],
+  "threads": 6,
+  "compiler": "Intel oneAPI 2026.2.1",
+  "translation_units": 143,
+  "device_images": 62,
+  "startup_s": 41.3,
+  "links_ok": true,
+  "channels_checked": 6,
+  "drained": true,
+  "stopped": true
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="arc" content="__NONCE__">
+<title>弧光 · Arclume</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><img alt="" src="/mark.svg">Arclume<span>弧光</span></div>
+<div class="tools"><span id="state">连接中</span><button id="theme" aria-label="切换明暗外观" title="切换外观"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/></svg></button></div></div></header>
+<main class="wrap">
+<section class="hero"><svg id="aurora" viewBox="0 0 800 135" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div><div class="eyebrow" id="platform">S842　 /　 TP2</div><h1>Qwen4-35B-A3B</h1><p id="model">双 Intel Arc A770</p></div>
+<button id="power" disabled>启动引擎</button></section>
+<div class="note"><span id="notice" role="status">正在检查本地模型与设备…</span><button id="endpoint" title="复制本地 API 地址">本地 API</button></div>
+<section id="downloads" class="card" hidden><div class="row"><div><h2>模型文件</h2><p id="progress"></p></div><button id="install">下载并校验</button></div><progress id="percent" value="0" max="100"></progress><small id="receipt"></small></section>
+<div class="cols">
+<div class="stack">
+<section class="card performance"><div class="row"><h2>推理性能</h2><small>本次试跑 · 最近 60 条</small></div>
+<div id="metrics"><button data-key="rate" class="selected">解码速度<span><b>—</b> tok/s</span></button>
+<button data-key="ttft">首字延迟<span><b>—</b> ms</span></button>
+<button data-key="accepted">草稿接受率<span><b>—</b> %</span></button></div>
+<div id="chart"><svg role="img" aria-label="本次请求趋势"></svg><span id="empty">试跑后将显示逐条请求曲线</span></div>
+</section>
+<div id="cards"></div>
+<section class="card test"><div class="row"><h2>试跑</h2><small>单次请求 · 不保留历史对话</small></div>
+<textarea aria-label="试跑输入" id="prompt" maxlength="1800000" placeholder="输入文本，按 Ctrl + Enter 发送…"></textarea>
+<div id="output" hidden></div><div class="row"><small id="usage">先启动引擎，再发送请求</small><button id="send" disabled>发送</button></div></section>
+</div>
+<form class="card" id="tune"><div class="row"><h2>参数调节</h2><button id="reset" type="button" class="link">还原</button></div>
+<h3>运行参数 <small>重新启动引擎后生效</small></h3>
+<label>上下文容量<select id="ctx" name="ctx"><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768" selected>32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="262144">256K</option></select></label>
+<div id="cpu"></div>
+<h3>生成参数 <small>下次试跑生效</small></h3><div id="params"></div>
+<div class="hint" id="hint">上下文由输入和输出共用。</div>
+<button id="save" disabled>保存参数</button></form>
+</div><footer>弧光 · Arclume　/　S842　<span>本机运行 · 127.0.0.1</span></footer></main>
+<div role="alert" hidden id="toast"></div></body></html>

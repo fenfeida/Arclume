@@ -1,0 +1,72 @@
+[
+  {
+    "Name": "tbb-2023.2.0-vc14_intel_493.conda",
+    "Sha": "50a2e93d429bf9a167e931a4ddfc7b3ce8b9750cb2d894e2a6f571f2f435ce0c",
+    "Size": 307916
+  },
+  {
+    "Name": "tcm-1.6.0-intel_179.conda",
+    "Sha": "13615cd15684db06d3589ce8e56e058cf134ab0f07b4c3e2f1e54ef6f501db88",
+    "Size": 304162
+  },
+  {
+    "Name": "umf-1.2.0-intel_117.conda",
+    "Sha": "1c0b92114cc85ac834b232fa4b4276614965beb5ee53e0c0370c486b3674043d",
+    "Size": 216547
+  },
+  {
+    "Name": "compiler_shared-2026.2.1-intel_991.conda",
+    "Sha": "953eced63bad9ce12f76de8295d6bd6c71129c7c6d2562a072b259e791a02b31",
+    "Size": 169698314
+  },
+  {
+    "Name": "dpcpp_impl_win-64-2026.2.1-intel_991.conda",
+    "Sha": "4dc796ec8316a2f18f1808d8df0a987c712048ce23c216218ca2052fdddc67d7",
+    "Size": 197883377
+  },
+  {
+    "Name": "intel-cmplr-lib-rt-2026.2.1-intel_991.conda",
+    "Sha": "f9ec4836078884e0dd156cee11576456056b9646f7acda8226a0271a88c52ba4",
+    "Size": 9518933
+  },
+  {
+    "Name": "intel-cmplr-lib-ur-2026.2.1-intel_991.conda",
+    "Sha": "b6615892c4e5270225468fa5244523673aac552817efcd78d4e351572c084746",
+    "Size": 492565
+  },
+  {
+    "Name": "intel-cmplr-lic-rt-2026.2.1-intel_991.conda",
+    "Sha": "d2a825a7688f79b9f2b8601d176b996906b5032b39281a9ef2755b4ca34b90ee",
+    "Size": 44657
+  },
+  {
+    "Name": "intel-opencl-rt-2026.2.1-intel_991.conda",
+    "Sha": "6e41d1924e31b0c4c8cf72646fd32d437c862bcbb2a13b57c6d24aea81bc6368",
+    "Size": 79568015
+  },
+  {
+    "Name": "intel-openmp-2026.2.1-intel_991.conda",
+    "Sha": "d1ff415ee6758b26bbec11668e47506aec51a2336517b5869d4e575560e38acc",
+    "Size": 17572422
+  },
+  {
+    "Name": "intel-sycl-rt-2026.2.1-intel_991.conda",
+    "Sha": "4a6871b079710527bd07a6058eb1128a976c9b2648422e606ed6f7c81eeac8ea",
+    "Size": 54252543
+  },
+  {
+    "Name": "ocloc-2026.2.1-intel_12.conda",
+    "Sha": "c956de41df49d1c04f7a62ac68cadfe68a8401c84c189def2757f1a2b5239a45",
+    "Size": 100630352
+  },
+  {
+    "Name": "onednn-2026.1.1-intel_240.conda",
+    "Sha": "1b8cb9274a778ba850e25e9c5af20075e1707452961bd71dd6c39966fde85bbd",
+    "Size": 15696
+  },
+  {
+    "Name": "onednn-devel-2026.1.1-intel_240.conda",
+    "Sha": "163e02e7c1e800e7ea64f93aeacd7847af7f81fa5cb735740427971bf75b5153",
+    "Size": 31898287
+  }
+]

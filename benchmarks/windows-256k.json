@@ -1,0 +1,24 @@
+{
+  "build": "s842capture1",
+  "profile": "250",
+  "context": 262144,
+  "draft": "mix",
+  "requested_max_output": 256,
+  "input": 261888,
+  "output": 21,
+  "first_s": 89.5594,
+  "wall_s": 89.7258,
+  "exact": true,
+  "peak_dedicated_mib": [
+    15784.94,
+    15521.06
+  ],
+  "peak_shared_mib": [
+    2862.95,
+    1892.95
+  ],
+  "links_ok": true,
+  "drained": true,
+  "stopped": true,
+  "rc": 0
+}

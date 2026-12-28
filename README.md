@@ -1,0 +1,81 @@
+<p align="center"><img src="web/mark.svg" width="76" alt="Arclume"></p>
+<h1 align="center">弧光 · Arclume</h1>
+<p align="center">专为两张 Intel Arc A770 16 GB 设计的 Qwen4 文本推理引擎与本地控制台</p>
+<p align="center"><a href="windows/README.md">Windows</a>　·　<a href="linux/README.md">Linux</a>　·　<a href="benchmarks/README.md">实测与复验</a>　·　<a href="THIRD_PARTY.md">来源与许可</a></p>
+
+Arclume 基于 Xenithium / B-Line 和 S842 系列优化。两张卡以 TP2 共同运行一个 Qwen4-35B-A3B INT4 实例，使用推测解码、INT8 KV 缓存和单请求队列。支持 4K、8K、16K、32K、64K、128K、256K 窗口。当前版本面向单机、单用户、纯文本推理。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console-dark.png">
+  <img alt="弧光本地控制台，双 A770 加载 256K 窗口" src="docs/console.png">
+</picture>
+
+[浅色](docs/console.png) · [深色](docs/console-dark.png) · [窄屏](docs/console-narrow.png)　截图中的曲线来自真实网页请求，速度卡片显示最后一次请求。
+
+## 先确认硬件
+
+- 两张 **Intel Arc A770 16 GB**，设备 ID 为 `8086:56a0`，都能被 Level Zero 枚举。需要支持 AVX2 的 x86-64 处理器。建议 32 GB 或更多系统内存、SSD 和至少 60 GiB 可用空间。显卡连接方式、驱动和系统负载都会影响速度。
+- Python 3.11 或更高版本，控制台仅用标准库。安装对应平台的编译工具和 Intel 显卡驱动。初次构建需编译大量 SYCL 内核，请留足时间。
+- 在短路径下解压或检出，例如 Windows 的 `C:\Arclume` 或 Linux 的 `~/Arclume`。构建目录应可写。Linux 的动态库路径不能含空格或冒号。
+- 双卡空闲时启动。若检测到超过两张符合条件的卡，需用 `--gpus` 指定两条 **十进制 PCI 总线号**。程序先枚举再复核选择。不会自动关闭其他占用显卡的程序。
+
+## 首次启动
+
+**[Windows x64](windows/README.md)**　安装 Python、Visual Studio 2022 C++ 桌面开发工具和 Windows SDK 后双击 `Start.cmd`。首次启动会下载锁定版本的编译器组件、编译引擎并打开网页。
+
+**[Linux x86-64](linux/README.md)**　安装 Intel oneAPI、oneDNN、Level Zero、CMake 和 Ninja，加载环境后执行 `bash start.sh`。Linux 目录来自 S842 历史工程，当前整理版已检查构建图，仍待在 Linux 双卡主机上完整编译和复测。
+
+1. 打开 [本机控制台](http://127.0.0.1:17842/)，选择「下载并校验」。主模型和一个平台默认草稿合计约 42.21 GiB。也可以先按下文复用现有文件。
+2. 确认两张显卡和模型已就绪，保持默认 32K 或选择需要的窗口，保存参数并启动引擎。首次加载需预热。
+3. 在网页发送短问题，观察首字延迟、生成速度、草稿接受率和两张卡的状态。网页只统计从本页提交的请求。切换窗口和线程数须停止后重新启动，采样参数影响下次网页请求。
+4. 使用「停止引擎」释放资源。关闭浏览器标签页会保留服务。用终端的 Ctrl+C 退出控制台。设置与诊断日志保存在本地 `.local/`。
+
+## 模型与命令行
+
+以下命令从仓库根目录执行。Linux 将 `python` 换成 `python3`。Windows 默认使用 Mix DFlash2，Linux 默认使用 DBlaze。其他组合需要自行复验。
+
+```console
+python arclume.py models
+python arclume.py models --verify
+python arclume.py doctor
+python arclume.py web --open
+```
+
+下载使用 [models.lock.json](models.lock.json) 中的提交、文件大小和 SHA-256。支持断点续传，临时文件以 `.part` 结尾。遇到同名且校验失败的文件会保留原件并报告错误。已有模型放在同一个父目录下，使用环境变量 `ARCLUME_MODELS` 或每次传入 `--models-dir` 指定父目录。默认布局如下。
+
+| 子目录 | 固定来源 | 用途 |
+| --- | --- | --- |
+| `models/bl-q4/` | [Qwen4-35B-A3B-B-Line-int4](https://huggingface.co/nxtlvltech/Qwen4-35B-A3B-B-Line-int4/tree/031439bdcdaacf3a9ff8b741cd2f23fef68917bd) | 两个平台共用的主模型 |
+| `models/bl-mix/` | [Mix DFlash2](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-Mix-DFlash2/tree/0ca5ccef413f7f54aa7fd8826435f47b4990c2d1) | Windows 默认草稿 |
+| `models/bl-dblaze/` | [DBlaze](https://huggingface.co/nxtlvltech/DBlaze-FT-Qwen4-35B-A3B/tree/4f54d2e66098c7875f8a507e6e45e29dc35318e8) | Linux 默认草稿 |
+
+- `models --draft both` 下载主模型和两个草稿。加 `--verify` 只读校验，`--metadata-only` 跳过权重分片。控制台的就绪判定按文件大小，外部导入的目录建议先做完整校验。
+- `python arclume.py doctor --gpus 3,7` 仅示范如何选卡。换成本机实际总线，后续启动时使用同样选项，或设置 `ARCLUME_GPUS`。仅有两张合适显卡时可省略。
+- `python arclume.py web --ctx 131072 --open` 以 128K 打开控制台。256K 使用 `--ctx 262144`。可加 `--draft mix` 或 `--draft dblaze` 选择草稿。
+- 无需网页时运行 `python arclume.py serve --ctx 32768`。等待 `READY` 后访问 `http://127.0.0.1:18089/v1/chat/completions`，模型名为 `qwen4-35b-a3b`。同一对显卡同时使用一种启动方式。
+- 网页与推理端口可分别用 `--web-port` 和 `--port` 修改。默认仅绑定 `127.0.0.1`。推理接口面向可信的本机客户端，没有公网访问认证，请勿转发到外网。
+
+## 窗口与速度
+
+这里的 256K 指 **262,144 个词元的总容量**，含聊天模板、输入和生成。留出 256 个生成位置后，可容纳 261,888 个已编码输入词元。网页允许输入长文本，字符数不能直接换算为词元数。长输入会显著增加首字等待时间和内存压力，建议按需要开启。
+
+| 双 A770 实测 | 条件 | 结果 |
+| --- | --- | --- |
+| Windows 250 配置 | B 组短提示，第二遍，两轮合并 | **254.71 token/s** |
+| Linux S842 | 同组短提示的历史参考 | **248.27 token/s** |
+| Windows 250 配置 | 256K 台账，两轮各输入 261,888，生成 256 | 平均首字 **83.21 s**，生成 **168.57 token/s**，核验码 6/6 |
+| Windows 源码版 | 256K 台账，两轮各输入 261,888，生成 256 | 平均首字 **75.73 s**，生成 **175.07 token/s**，核验码 6/6 |
+
+短提示成绩只适用于对应请求集。混合题、首轮、长上下文和端到端延迟请查看 [复验说明与逐请求数据](benchmarks/README.md)。跨平台的窗口、草稿和输出存在差异。256K 台账是检索与容量测试，不能代表所有长文任务的质量。
+
+## 源码与贡献
+
+[windows/](windows/) 和 [linux/](linux/) 分别保存平台引擎源码及构建入口。共享的 Python 启动器与设备监控在 [arc/](arc/)，静态网页在 [web/](web/)。无需 Node.js 即可使用控制台。提交改动前可在根目录执行以下离线检查。
+
+```console
+python -m unittest discover -s tests -v
+python benchmarks/replay.py
+node --check web/app.js
+```
+
+代码沿用 [Apache License 2.0](LICENSE)，第三方文件保留各自许可。请阅读 [NOTICE](NOTICE) 和 [来源与变更](THIRD_PARTY.md)。仓库不包含权重、厂商编译工具、驱动文件和本机生成物。

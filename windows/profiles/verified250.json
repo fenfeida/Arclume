@@ -1,0 +1,43 @@
+{
+  "env": {
+    "S842_DF_SUM": "2",
+    "S842_PLE_CACHE_MIB": "192",
+    "S842_PLE_DEPTH": "128",
+    "S842_PLE_SERIAL": "0",
+    "S842_DF_POST": "7",
+    "S842_PLE_WAYS": "4",
+    "S842_GDN_UNIFY": "1",
+    "S842_HC_DOWN": "6",
+    "S842_PLE_MAP": "5",
+    "S842_PLE_CHUNK": "8",
+    "S842_PLE_PREFILL_CHUNK": "32",
+    "S842_PLE_WORKERS": "6",
+    "S842_PF_SOURCE": "63",
+    "XEN_DG2_XMX_MIB": "1152",
+    "S842_QKV_PANEL": "23",
+    "S842_HC_PAIR": "11",
+    "S842_TARGET_PAIR": "36",
+    "S842_BOOT_CACHE_MIB": "20480",
+    "S842_PICK": "5",
+    "S842_CAND": "10",
+    "S842_DF_RANK": "1",
+    "S842_DF_TRANSFERS": "13",
+    "S842_POST_GDN": "2",
+    "S842_GDN_CORE": "15",
+    "S842_RETURN": "6",
+    "S842_QSA_LITE": "6",
+    "S842_DF_MATRIX": "1",
+    "S842_PATH": "2",
+    "S842_QUEUE_HANDOFF": "1",
+    "S842_POLICY": "3",
+    "S842_KV_FORWARD": "1",
+    "S842_CAND_GRAPH": "1",
+    "S842_HOST_ROWS": "2"
+  },
+  "opts": {
+    "kv-lend": "off"
+  },
+  "ctx": 32768,
+  "binary": "s842capture1",
+  "draft": "mix"
+}

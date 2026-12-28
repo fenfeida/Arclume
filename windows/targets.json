@@ -1,0 +1,697 @@
+[
+  {
+    "path": "night322/src/bcast343.cpp",
+    "kind": "plugin",
+    "name": "night322_src_bcast343"
+  },
+  {
+    "path": "night322/src/pack376.cpp",
+    "kind": "plugin",
+    "name": "night322_src_pack376"
+  },
+  {
+    "path": "night322/src/panel367.cpp",
+    "kind": "plugin",
+    "name": "night322_src_panel367"
+  },
+  {
+    "path": "night322/src/pfx350.cpp",
+    "kind": "plugin",
+    "name": "night322_src_pfx350"
+  },
+  {
+    "path": "night322/src/scan379.cpp",
+    "kind": "plugin",
+    "name": "night322_src_scan379"
+  },
+  {
+    "path": "opt117/src/merge152.cpp",
+    "kind": "plugin",
+    "name": "opt117_src_merge152"
+  },
+  {
+    "path": "opt117/src/wm181.cpp",
+    "kind": "plugin",
+    "name": "opt117_src_wm181"
+  },
+  {
+    "path": "sprint616/src/ff674.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_ff674"
+  },
+  {
+    "path": "sprint616/src/fr699.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_fr699"
+  },
+  {
+    "path": "sprint616/src/gd686.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_gd686"
+  },
+  {
+    "path": "sprint616/src/gd842.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_gd842"
+  },
+  {
+    "path": "sprint616/src/gr619.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_gr619"
+  },
+  {
+    "path": "sprint616/src/op842.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_op842"
+  },
+  {
+    "path": "sprint616/src/pf718.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_pf718"
+  },
+  {
+    "path": "sprint616/src/qa842.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_qa842"
+  },
+  {
+    "path": "sprint616/src/rt683.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_rt683"
+  },
+  {
+    "path": "sprint616/src/vocab819.cpp",
+    "kind": "plugin",
+    "name": "sprint616_src_vocab819"
+  },
+  {
+    "path": "sprint616/src/step827/dflash.cpp",
+    "kind": "device",
+    "name": "sprint616_src_step827_dflash"
+  },
+  {
+    "path": "src/b-line/src/arch/common/dflash_plan.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_common_dflash_plan"
+  },
+  {
+    "path": "src/b-line/src/arch/common/dspine_head.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_common_dspine_head"
+  },
+  {
+    "path": "src/b-line/src/arch/common/head_cands.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_common_head_cands"
+  },
+  {
+    "path": "src/b-line/src/arch/common/lm_mat.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_common_lm_mat"
+  },
+  {
+    "path": "src/b-line/src/arch/common/vision.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_common_vision"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/arch.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_qwen38_arch"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/drafter.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_drafter"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/expert_store.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_expert_store"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/experts.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_qwen38_experts"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/gdn.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_gdn"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/hc.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_hc"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/head.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_head"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/kv_spill.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_kv_spill"
+  },
+  {
+    "path": "night282/src/step293/model.cpp",
+    "kind": "device",
+    "name": "night282_src_step293_model"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/moe.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_moe"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/mtp.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_qwen38_mtp"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/ple.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_ple"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/ple_table.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_arch_qwen38_ple_table"
+  },
+  {
+    "path": "night322/src/step411/prefill.cpp",
+    "kind": "device",
+    "name": "night322_src_step411_prefill"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/prefix.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_prefix"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/qsa.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_qsa"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/serve.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_serve"
+  },
+  {
+    "path": "src/b-line/src/arch/qwen38/step_model.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_arch_qwen38_step_model"
+  },
+  {
+    "path": "sprint616/src/step827/batch_engine.cpp",
+    "kind": "host",
+    "name": "sprint616_src_step827_batch_engine"
+  },
+  {
+    "path": "src/b-line/src/core/engine.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_core_engine"
+  },
+  {
+    "path": "src/b-line/src/core/sampler.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_core_sampler"
+  },
+  {
+    "path": "src/b-line/src/core/stub_engine.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_core_stub_engine"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_fa.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_fa"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_rows.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_rows"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_sdpa.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_sdpa"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_seg.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_seg"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_sel.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_sel"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/gqa_staged.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_gqa_staged"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/kv_copy.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_kv_copy"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/qsa.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_qsa"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/qsa_pf.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_qsa_pf"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/qsa_pf2.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_qsa_pf2"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/qsa_pf2_xl.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_attention_qsa_pf2_xl"
+  },
+  {
+    "path": "src/b-line/src/kernels/attention/qsa_ref.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_attention_qsa_ref"
+  },
+  {
+    "path": "src/b-line/src/kernels/comm/wire.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_comm_wire"
+  },
+  {
+    "path": "src/b-line/src/kernels/drafter/dflash.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_drafter_dflash"
+  },
+  {
+    "path": "src/b-line/src/kernels/drafter/dspine.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_drafter_dspine"
+  },
+  {
+    "path": "src/b-line/src/kernels/drafter/mtp.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_drafter_mtp"
+  },
+  {
+    "path": "src/b-line/src/kernels/embed/embed_aff.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_embed_embed_aff"
+  },
+  {
+    "path": "src/b-line/src/kernels/embed/ple.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_embed_ple"
+  },
+  {
+    "path": "src/b-line/src/kernels/embed/ple_ref.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_embed_ple_ref"
+  },
+  {
+    "path": "src/b-line/src/kernels/encoder/vit.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_encoder_vit"
+  },
+  {
+    "path": "src/b-line/src/kernels/encoder/vit_onednn.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_encoder_vit_onednn"
+  },
+  {
+    "path": "src/b-line/src/kernels/encoder/vit_ref.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_encoder_vit_ref"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/dense.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_dense"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/dg2_decode.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_dg2_decode"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/int8_gemm.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_int8_gemm"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/lora.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_lora"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/lora_ref.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_gemm_lora_ref"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/mlp.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_mlp"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/onednn_pf.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_onednn_pf"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/pf_dense.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_pf_dense"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/w4a16_gemm.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_w4a16_gemm"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/w4a16_rows.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_w4a16_rows"
+  },
+  {
+    "path": "src/b-line/src/kernels/gemm/w4kn_rows.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_gemm_w4kn_rows"
+  },
+  {
+    "path": "src/b-line/src/kernels/head/head.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_head_head"
+  },
+  {
+    "path": "src/b-line/src/kernels/head/logprob.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_head_logprob"
+  },
+  {
+    "path": "src/b-line/src/kernels/linear_attention/gdn.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_linear_attention_gdn"
+  },
+  {
+    "path": "src/b-line/src/kernels/linear_attention/gdn_core16.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_linear_attention_gdn_core16"
+  },
+  {
+    "path": "src/b-line/src/kernels/linear_attention/gdn_core8.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_linear_attention_gdn_core8"
+  },
+  {
+    "path": "src/b-line/src/kernels/linear_attention/gdn_rows.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_linear_attention_gdn_rows"
+  },
+  {
+    "path": "src/b-line/src/kernels/moe/moe.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_moe_moe"
+  },
+  {
+    "path": "src/b-line/src/kernels/moe/moe_aff.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_moe_moe_aff"
+  },
+  {
+    "path": "src/b-line/src/kernels/moe/moe_aff_rows.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_moe_moe_aff_rows"
+  },
+  {
+    "path": "src/b-line/src/kernels/moe/moe_cpu.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_moe_moe_cpu"
+  },
+  {
+    "path": "src/b-line/src/kernels/moe/moe_rows_gu.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_moe_moe_rows_gu"
+  },
+  {
+    "path": "src/b-line/src/kernels/pack.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_kernels_pack"
+  },
+  {
+    "path": "src/b-line/src/kernels/residual/hc.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_residual_hc"
+  },
+  {
+    "path": "src/b-line/src/kernels/residual/hc_fused.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_residual_hc_fused"
+  },
+  {
+    "path": "src/b-line/src/kernels/residual/rmsnorm.cpp",
+    "kind": "kernel",
+    "name": "src_b-line_src_kernels_residual_rmsnorm"
+  },
+  {
+    "path": "src/b-line/src/load/dense_store.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_load_dense_store"
+  },
+  {
+    "path": "src/b-line/src/model/adapter.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_adapter"
+  },
+  {
+    "path": "src/b-line/src/model/bulk_read.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_bulk_read"
+  },
+  {
+    "path": "src/b-line/src/model/checkpoint.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_checkpoint"
+  },
+  {
+    "path": "src/b-line/src/model/config.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_config"
+  },
+  {
+    "path": "src/b-line/src/model/kv_spill.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_kv_spill"
+  },
+  {
+    "path": "src/b-line/src/model/placement.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_placement"
+  },
+  {
+    "path": "src/b-line/src/model/registry.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_registry"
+  },
+  {
+    "path": "src/b-line/src/model/route_counts.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_route_counts"
+  },
+  {
+    "path": "src/b-line/src/model/route_record.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_route_record"
+  },
+  {
+    "path": "src/b-line/src/model/row_reader.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_row_reader"
+  },
+  {
+    "path": "src/b-line/src/model/vision.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_model_vision"
+  },
+  {
+    "path": "src/b-line/src/rt/card.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_rt_card"
+  },
+  {
+    "path": "src/b-line/src/rt/device.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_rt_device"
+  },
+  {
+    "path": "src/b-line/src/rt/fabric.cpp",
+    "kind": "device",
+    "name": "src_b-line_src_rt_fabric"
+  },
+  {
+    "path": "opt117/src/step234/l0.cpp",
+    "kind": "device",
+    "name": "opt117_src_step234_l0"
+  },
+  {
+    "path": "src/b-line/src/serve/backend.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_serve_backend"
+  },
+  {
+    "path": "src/b-line/src/serve/registry.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_serve_registry"
+  },
+  {
+    "path": "src/b-line/src/server/http.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_server_http"
+  },
+  {
+    "path": "src/b-line/src/server/placeholder_literals.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_server_placeholder_literals"
+  },
+  {
+    "path": "src/b-line/src/server/responses.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_server_responses"
+  },
+  {
+    "path": "src/b-line/src/server/server.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_server_server"
+  },
+  {
+    "path": "src/b-line/src/text/chat/formats.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_formats"
+  },
+  {
+    "path": "src/b-line/src/text/chat/parse_args.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_parse_args"
+  },
+  {
+    "path": "src/b-line/src/text/chat/parser_glm47.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_parser_glm47"
+  },
+  {
+    "path": "src/b-line/src/text/chat/parser_qwen3.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_parser_qwen3"
+  },
+  {
+    "path": "src/b-line/src/text/chat/request.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_request"
+  },
+  {
+    "path": "src/b-line/src/text/chat/template_flint.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_template_flint"
+  },
+  {
+    "path": "src/b-line/src/text/chat/template_nanbeige.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_template_nanbeige"
+  },
+  {
+    "path": "src/b-line/src/text/chat/template_qwen38.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_template_qwen38"
+  },
+  {
+    "path": "src/b-line/src/text/chat/template_qwen4.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_template_qwen4"
+  },
+  {
+    "path": "src/b-line/src/text/chat_registry.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_chat_registry"
+  },
+  {
+    "path": "src/b-line/src/text/jinja.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_jinja"
+  },
+  {
+    "path": "src/b-line/src/text/json_constraint.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_json_constraint"
+  },
+  {
+    "path": "src/b-line/src/text/json_regex.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_json_regex"
+  },
+  {
+    "path": "src/b-line/src/text/tokenizer.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_tokenizer"
+  },
+  {
+    "path": "src/b-line/src/text/unicode.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_text_unicode"
+  },
+  {
+    "path": "src/b-line/src/util/cards.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_cards"
+  },
+  {
+    "path": "src/b-line/src/util/image.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_image"
+  },
+  {
+    "path": "src/b-line/src/util/image_jpeg.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_image_jpeg"
+  },
+  {
+    "path": "src/b-line/src/util/image_png.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_image_png"
+  },
+  {
+    "path": "src/b-line/src/util/json.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_json"
+  },
+  {
+    "path": "src/b-line/src/util/transport.cpp",
+    "kind": "host",
+    "name": "src_b-line_src_util_transport"
+  },
+  {
+    "path": "src/b-line/tools/server/main.cpp",
+    "kind": "host",
+    "name": "src_b-line_tools_server_main"
+  },
+  {
+    "path": "src/b-line/tools/server/options.cpp",
+    "kind": "host",
+    "name": "src_b-line_tools_server_options"
+  }
+]

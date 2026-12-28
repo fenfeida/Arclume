@@ -1,0 +1,30 @@
+[
+  {
+    "context": 262144,
+    "trial": 0,
+    "input": 261888,
+    "output": 256,
+    "cached": 0,
+    "first_s": 83.76131,
+    "last_s": 85.33895,
+    "wall_s": 85.33903,
+    "exact": true,
+    "ordered": true,
+    "found": 3,
+    "tokens_per_s": 161.626
+  },
+  {
+    "context": 262144,
+    "trial": 1,
+    "input": 261888,
+    "output": 256,
+    "cached": 0,
+    "first_s": 82.65212,
+    "last_s": 84.1049,
+    "wall_s": 84.10497,
+    "exact": true,
+    "ordered": true,
+    "found": 3,
+    "tokens_per_s": 175.517
+  }
+]
