@@ -137,10 +137,24 @@ class GatewayTests(unittest.TestCase):
         code, _, raw = self.request('/client-local.zip')
         self.assertEqual(code, 200)
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            self.assertEqual(set(z.namelist()), {'README.md', 'connect.py', 'connection.json'})
+            self.assertEqual(set(z.namelist()), {'deepseek-harness.yml', 'README.md', 'connect.py', 'connection.json'})
             self.assertEqual(json.loads(z.read('connection.json')),
                              {'model': MODEL, 'base_url': 'http://' + self.g.host + '/v1'})
             self.assertTrue(all(self.g.access.key.encode() not in z.read(n) for n in z.namelist()))
+
+    def test_control_plane(self):
+        self.assertEqual(self.request('/thinking')[0], 200)
+        self.assertEqual(self.request('/access/thinking', self.auth, {})[0], 403)
+        info = json.loads(self.request('/access/thinking', self.admin, {})[2])
+        cfg = info['config']
+        cfg['profiles']['balanced']['low'] = 681
+        change = dict(config=cfg, revision=info['revision'])
+        self.assertEqual(self.request('/access/thinking', self.admin, change)[0], 200)
+        self.assertEqual(self.request('/access/thinking', self.admin, change)[0], 400)
+        reply = self.request('/v1/chat/completions', self.auth, {'reasoning_effort':'low'})
+        self.assertEqual(json.loads(reply[2])['body']['thinking_token_budget'], 681)
+        self.assertEqual(self.request('/deepseek-local.yml')[0], 200)
+        self.assertEqual(self.request('/deepseek-lan.yml')[0], 400)
 
     def test_subnet(self):
         for bad in ('127.0.0.1/24', '0.0.0.0/0', '198.18.0.1/24', '8.8.8.8/24', '10.0.0.0/24',
@@ -165,12 +179,12 @@ class GatewayTests(unittest.TestCase):
         client = ssl.create_default_context(cafile=str(cert))
         self.assertEqual(self.request('/v1/models', tls=client)[0], 401)
         self.assertEqual(self.request('/v1/models', self.auth, tls=client)[0], 200)
-        for path in ('/', '/arclume.pem', '/client-lan.zip', '/access.js'):
+        for path in ('/', '/arclume.pem', '/client-lan.zip', '/access.js', '/thinking', '/deepseek-lan.yml'):
             self.assertEqual(self.request(path, self.auth, tls=client)[0], 404)
-        for path in ('/access/key', '/access/rotate', '/api/stop'):
+        for path in ('/access/key', '/access/rotate', '/access/thinking', '/api/stop'):
             self.assertEqual(self.request(path, self.admin, {}, client)[0], 404)
         with zipfile.ZipFile(io.BytesIO(self.g.client_zip(True))) as z:
-            self.assertEqual(set(z.namelist()), {'arclume.pem', 'connection.json', 'connect.py', 'README.md'})
+            self.assertEqual(set(z.namelist()), {'deepseek-harness.yml', 'arclume.pem', 'connection.json', 'connect.py', 'README.md'})
             self.assertEqual(z.read('arclume.pem'), cert.read_bytes())
             self.assertTrue(all(self.g.access.key.encode() not in z.read(n) for n in z.namelist()))
         self.g.configure('')

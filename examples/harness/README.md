@@ -9,6 +9,12 @@
 3. 选择模型 qwen4-35b-a3b。优先选 Chat Completions。支持流式返回、工具调用和无状态 Responses。每轮发送完整消息列表，关闭 store，不传 previous_response_id。模型返回工具名称与参数，由客户端按自身授权执行。
 4. 局域网 HTTPS 请在应用的 CA 文件设置中选择 arclume.pem。证书仅对该 IP 有效。请保留 TLS 验证，避免将它全局安装为系统根证书。密钥重置后更新客户端，IP 或证书改变时重新下载接入包。
 
+## DeepSeek Harness
+
+本包的 `deepseek-harness.yml` 使用 OpenAI Chat Completions。将其作为配置样例，保留原有服务商和密钥引用。通过设置单独输入弧光密钥。示例为 256K 窗口和 32K 最大输出，请按主机实际窗口调整。使用 HTTPS 时按上文设置证书。
+
+在模型选项启用四个推理等级，按 Off → none、Low → low、Medium → high、High → xhigh 对应填写。切换到 Arclume 后即可在对话中更改等级，推荐 Medium。主机「思考预设」页面控制各档实际预算。模板仅发送等级，若沿用旧的数字预算字段，较小的客户端预算仍会限制结果。
+
 ## 连通性检查
 
 安装 Python 3.11 或更高版本并解压接入包。在当前目录运行以下命令，按提示粘贴密钥。第一条检查网络、证书、密钥和模型，第二条发一条真实对话。Windows 也可使用 py -3，Linux 使用 python3。

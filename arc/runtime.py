@@ -10,6 +10,7 @@ import socket
 from . import download as dl
 from .hardware import BASE, ROOT, RUNTIME, SERVER, WIN, FLAGS, devices, Monitor, PairLock, stop_process
 from .client import generate
+from .thinking import engine_options
 from .dialogue import Counter, messages
 
 DEFAULT=dict(ctx=32768,threads=6,temperature=0.6,top_p=0.95,top_k=20,limit=1024)
@@ -45,6 +46,8 @@ def command(env,config,draft,port):
         if re.search(r'[:\s]',str(RUNTIME)):raise RuntimeError("Linux 源码路径不能含空白或冒号")
         x['LD_PRELOAD']=':'.join(map(str,paths))
     x['OMP_NUM_THREADS']=str(cfg['threads'])
+    if '--thinking-budget' not in args and '--thinking-budget-table' not in args:
+        args.extend(engine_options())
     return [str(SERVER),*args],x
 
 class Engine:

@@ -72,6 +72,10 @@ python arclume.py web --open
 - **局域网**　默认关闭。在接入页选择可信网卡的地址与前缀，启用 HTTPS 后，下载局域网接入包。在其他电脑指定包内的服务器证书，并单独输入密钥。共享设置立即生效，重启后保留。
 - **验证**　解压接入包并运行 `python connect.py --chat`。详见 [API、证书和防火墙配置](docs/API.md) 和 [客户端说明](examples/harness/README.md)。
 
+### 在 DeepSeek Harness 切换思考等级
+
+打开[思考预设](http://127.0.0.1:18090/thinking)可调整轻快、平衡和深入三组预算与采样参数。保存后从下一次 Chat Completions 请求生效。下载接入包内的 `deepseek-harness.yml`，在 Harness 中按样例添加弧光服务商并选择推理等级。详细映射、预留和参数优先级见 [API 指南](docs/API.md#deepseek-harness-和思考预设)。
+
 ## 窗口与速度
 
 这里的 256K 指 **262,144 个词元的总容量**，含聊天模板、输入和生成。留出 256 个生成位置后，可容纳 261,888 个已编码输入词元。网页允许输入长文本，字符数不能直接换算为词元数。长输入会显著增加首字等待时间和内存压力，建议按需要开启。
@@ -95,6 +99,7 @@ python benchmarks/replay.py
 node --check web/app.js
 node --check web/chat.js
 node --check web/access.js
+node --check web/thinking.js
 ```
 
 代码沿用 [Apache License 2.0](LICENSE)，第三方文件保留各自许可。请阅读 [NOTICE](NOTICE) 和 [来源与变更](THIRD_PARTY.md)。仓库不包含权重、厂商编译工具、驱动文件和本机生成物。

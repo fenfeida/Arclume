@@ -108,6 +108,7 @@ function paint(s){
  const occupied=off&&s.boards.some(g=>g.used>2);
  el('notice').textContent=s.issue||(!s.server?'还未构建引擎，请先按 README 编译。':occupied?'检测到显卡已有占用，读数为整卡用量。请等显存释放后启动。':s.note);
  el('gateway').href=gateway(s);
+ el('thinking').href=gateway(s)+'thinking';
  el('endpoint').textContent=new URL(gateway(s)).host+'/v1';
  el('power').textContent=off?'▶　启动引擎':s.status==='starting'?'取消加载':'停止引擎';
  el('power').classList.toggle('stop',!off);

@@ -38,6 +38,28 @@ python connect.py --chat
 python connect.py -- PROGRAM
 ```
 
+## DeepSeek Harness 和思考预设
+
+在主机的 [思考预设](http://127.0.0.1:18090/thinking) 页面选择一组方案，调整数值后点击「保存并启用」。正在生成的请求继续使用旧配置，之后的新请求读取新配置。三套参数分开保存到 `.local/api/thinking.json`。只有主机能修改预设，同一网关的所有客户端共享当前方案。
+
+| Harness 推理等级 | 发送的 `reasoning_effort` | 轻快 | 平衡（默认） | 深入 |
+| --- | --- | ---: | ---: | ---: |
+| Off | `none` | 关闭 | 关闭 | 关闭 |
+| Low | `low` | 1,024 | 2,048 | 4,096 |
+| Medium | `high` | 4,096 | 8,192 | 16,384 |
+| High | `xhigh` | 8,192 | 16,384 | 24,576 |
+
+每个数字是单次调用的思考词元上限。模型可以提前结束，多轮工具调用分别计算。菜单名称由 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md#reasoning-effort) 映射到 [Qwen4 原生等级](https://huggingface.co/Qwen/Qwen4-35B-A3B#thinking-control)。手动把 Medium 发送成 medium 会与原生 high 合并。保留表中映射即可区分各档。
+
+1. 下载[本机配置样例](http://127.0.0.1:18090/deepseek-local.yml)，或使用接入包内的 `deepseek-harness.yml`。样例不含密钥。可在设置的自定义模型 API 中按模板填写，选择 OpenAI Chat Completions，启用「推理等级」并逐项填写映射。启动器正常加载后即可使用，不需要额外的预算启动脚本。
+2. 直接编辑 `cordis.patch.yml` 时请保留其他服务商。已有 `llm-pi-ai` 时只合并 `config.providers.arclume` 并保留原凭据引用。`ARCLUME_API_KEY` 是样例引用，通过 Harness 的设置保存自己的弧光密钥。重置弧光密钥后需在 Harness 更新。模板示例使用 256K 窗口和 32K 最大输出，按主机实际容量调整。局域网仍需按上文配置证书。
+3. 在对话框下方选择 **Arclume Qwen4 35B A3B** 并切换「推理等级」。建议 Medium 起步。旧会话可能保留之前的模型选择。客户端只需发送等级，模板关闭数字预算传递。旧模板中如有 `thinkingTokenBudgetField` 和 `thinkingBudgets` 请移除，并将 `supportsThinkingTokenBudget` 设为 `false`。
+4. 在「最近一次等级请求」核对预设、等级和网关分配的上限。它不计量模型实际思考词元，不保存聊天内容。预算测试可额外检查原生引擎的 `xenithium:thinking_cuts_total` 计数。
+
+**生效范围**　带密钥入口的 `POST /v1/chat/completions`，本机和局域网一致。没有显式请求思考时，网关沿用默认关闭。Responses、原生回环接口和网页版自身的对话不套用这里的预算。旧版进程需要退出后用更新版 `web` 或 `serve` 重新启动一次。单独附加 `api` 到旧引擎无法替它启用原生预算。
+
+**参数优先级**　显式关闭思考优先。思考请求若带非负 `thinking_token_budget`，按它和网页上限的较小者执行。客户端指定总输出上限时，还会为正文预留词元，预留不超过总输出的四分之一。温度、Top P、Top K 用于补充思考请求缺少的参数，客户端显式值优先。极短输出可能不足以容纳完整回答或工具调用。
+
 ## 请求示例
 
 以下示例安装 [OpenAI Python SDK](https://github.com/openai/openai-python) 后在接入包目录运行。只使用连接文件和交互输入的弧光密钥。

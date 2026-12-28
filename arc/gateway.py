@@ -11,12 +11,16 @@ import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .access import Access, ROOT, interfaces, parse_interface
+from .thinking import Thinking, harness_yaml
 
 MODEL = 'qwen4-35b-a3b'
 READ = {'/v1/models', '/v1/models/'+MODEL}
 WRITE = {'/v1/chat/completions', '/v1/responses', '/v1/completions'}
 LIMIT = 16 * 1024 * 1024
 UI = {'/': ('access.html', 'text/html; charset=utf-8'),
+      '/thinking': ('thinking.html', 'text/html; charset=utf-8'),
+      '/thinking.js': ('thinking.js', 'application/javascript'),
+      '/thinking.css': ('thinking.css', 'text/css'),
       '/access.js': ('access.js', 'application/javascript'),
       '/access.css': ('access.css', 'text/css'),
       '/style.css': ('style.css', 'text/css'),
@@ -88,6 +92,7 @@ class Gateway:
         self.addresses = []
         try:
             self.access = Access(folder)
+            self.thinking = Thinking(self.access.folder)
         except Exception:
             self.local.server_close()
             raise
@@ -153,6 +158,7 @@ class Gateway:
             out = io.BytesIO()
             with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED) as z:
                 z.writestr('connection.json', json.dumps(dict(base_url=base, model=MODEL), indent=2))
+                z.writestr('deepseek-harness.yml', harness_yaml(base))
                 for name in ('connect.py','README.md'):
                     z.write(ROOT/'examples'/'harness'/name, name)
                 if lan:
@@ -186,17 +192,20 @@ class Gateway:
                 self.lan = None
 
 
-def body_for_proxy(obj, path):
+def body_for_proxy(obj, path, thinking=None):
     if not isinstance(obj, dict):
         raise ValueError('Expected a JSON object')
     if obj.setdefault('model', MODEL) != MODEL:
         raise ValueError(f'Use model {MODEL}')
+    if thinking is not None and path == '/v1/chat/completions':
+        thinking.apply(obj)
     # Agent clients expect the answer in content. Keep explicit requests for reasoning.
     if path != '/v1/completions':
         flags = obj.get('chat_template_kwargs') or {}
         reasoning = obj.get('reasoning') or {}
         if (isinstance(flags, dict) and isinstance(reasoning, dict)
                 and 'enable_thinking' not in flags and 'enable_thinking' not in obj
+                and not flags.get('reasoning_effort')
                 and not obj.get('reasoning_effort') and not reasoning.get('effort')):
             obj['enable_thinking'] = False
     return json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
@@ -267,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
             if not gateway.ready():
                 return self.problem(503, 'Arclume engine is not ready', 'server_error')
             try:
-                payload = body_for_proxy(self.read_json(), path) if post else None
+                payload = body_for_proxy(self.read_json(), path, gateway.thinking) if post else None
             except (ValueError, RecursionError) as exc:
                 return self.problem(400, str(exc)[:180])
             return self.forward(path, payload)
@@ -278,9 +287,17 @@ class Handler(BaseHTTPRequestHandler):
         if not post and path in UI:
             file, mime = UI[path]
             data = (ROOT/'web'/file).read_bytes()
-            if file == 'access.html':
+            if file in ('access.html', 'thinking.html'):
                 data = data.replace(b'__NONCE__', gateway.nonce.encode())
             self.header(200, mime, len(data))
+            self.wfile.write(data)
+            return
+        if not post and path in ('/deepseek-local.yml', '/deepseek-lan.yml'):
+            url = gateway.describe()['lan' if path == '/deepseek-lan.yml' else 'local']
+            if not url:
+                return self.problem(400, '尚未开启局域网共享')
+            data = harness_yaml(url).encode()
+            self.header(200, 'application/yaml', len(data), download='deepseek-harness.yml')
             self.wfile.write(data)
             return
         if not post and path in ('/client-local.zip','/client-lan.zip'):
@@ -296,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
             self.header(200, 'application/x-pem-file', len(data), download='arclume.pem')
             self.wfile.write(data)
             return
-        if not post or path not in ('/access/info','/access/key','/access/rotate','/access/lan','/access/check'):
+        if not post or path not in ('/access/info','/access/key','/access/rotate','/access/lan','/access/check','/access/thinking'):
             return self.problem(404,'Unknown endpoint')
         if self.headers.get('X-Arclume') != gateway.nonce:
             return self.problem(403,'请刷新接入页')
@@ -304,6 +321,12 @@ class Handler(BaseHTTPRequestHandler):
             data = self.read_json()
             if not isinstance(data, dict):
                 return self.problem(400, 'Expected an object')
+            if path == '/access/thinking':
+                if data:
+                    if data.keys() != {'config', 'revision'}:
+                        return self.problem(400, '预设保存格式无效')
+                    gateway.thinking.save(data['config'], data['revision'])
+                return self.reply(gateway.thinking.info())
             if path == '/access/check':
                 return self.reply(gateway.check(data.get('lan') is True))
             if path == '/access/key':

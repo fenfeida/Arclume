@@ -113,6 +113,7 @@ footer{padding:21px 4px 29px}#toast{position:fixed;bottom:28px;left:50%;transfor
  .chat-head>div{gap:6px}
 }
 @media(max-width:370px){.telemetry strong{font-size:16px}.telemetry{padding:8px}.speed{padding-left:7px}.telemetry small,#fraction,#capacity{font-size:10px}}
-#gateway{font-size:13px;color:var(--primary);text-decoration:none;font-weight:600;white-space:nowrap}
-#gateway:hover{text-decoration:underline}
-@media(max-width:425px){#gateway{font-size:12px}.brand{font-size:18px;gap:5px}.brand img{width:28px}.tools{gap:9px;font-size:12px}}
+#thinking,#gateway{font-size:13px;color:var(--primary);text-decoration:none;font-weight:600;white-space:nowrap}
+#thinking:hover,#gateway:hover{text-decoration:underline}
+@media(max-width:390px){.bar:has(#thinking) .brand{font-size:0;gap:0}.bar:has(#thinking) .tools{gap:8px}}
+@media(max-width:425px){#thinking,#gateway{font-size:12px}.brand{font-size:18px;gap:5px}.brand img{width:28px}.tools{gap:9px;font-size:12px}}
