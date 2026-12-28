@@ -27,6 +27,10 @@ py -3 arclume.py web --open
 4. `doctor` 报告运行文件、模型大小和两张设备的总线。多卡机器先根据枚举结果设置 `$env:ARCLUME_GPUS='3,7'`，其中 3、7 仅为示例。可用 `.\Start.cmd --gpus 3,7` 启动。
 5. 在网页保存窗口容量再开机。建议先用 32K 验证。需要 256K 时可用 `py -3 arclume.py web --ctx 262144 --open`。命令行服务示例为 `py -3 arclume.py serve --ctx 131072`。
 
+## 从首版升级
+
+多轮对话使用 `windows/runtime/arclume-count.exe` 在 CPU 上预览输入长度。已保留首版编译对象的机器可以从根目录运行 `windows\count.cmd` 单独生成分词组件。首次构建以及 `Start.cmd` 会自动准备它。若之前仅保留了可执行文件，请先运行完整构建。升级网页后端后，停止旧控制台并重新打开页面。
+
 ## 构建复核
 
 在 Windows 11、两张 A770 16 GB、Intel 驱动 32.0.101.9261 上，用 Intel 2026.2.1 和本仓库源码完成了 143 个编译单元和 83 个设备构建任务，含 62 个带内核的设备映像。链接器报告 LNK4078，涉及重复的 SYCL offload 节属性。保留该警告供复查。本机可加载、生成，见[复验说明](../benchmarks/README.md)。如换驱动后出现加载失败或结果差异，请保留编译日志和硬件版本。

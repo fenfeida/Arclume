@@ -10,6 +10,7 @@ import socket
 from . import download as dl
 from .hardware import BASE, ROOT, RUNTIME, SERVER, WIN, FLAGS, devices, Monitor, PairLock, stop_process
 from .client import generate
+from .dialogue import Counter, messages
 
 DEFAULT=dict(ctx=32768,threads=6,temperature=0.6,top_p=0.95,top_k=20,limit=1024)
 def validate(values):
@@ -51,6 +52,7 @@ class Engine:
         self.buses=buses
         self.port=port
         self.draft=draft
+        self.counter=Counter()
         self.lock=threading.RLock()
         self.stop=threading.Event()
         self.shutdown=threading.Event()
@@ -202,18 +204,25 @@ class Engine:
                     self.loaded=None
                     self.note=final
                     self.status='off'
-    def prompt(self,text,delta):
+    def preview(self, value):
+        n = self.counter.count(messages(value))
+        with self.lock:
+            ctx=(self.loaded or self.config)['ctx']
+            return dict(prompt=n,ctx=ctx,limit=self.config['limit'])
+
+    def prompt(self,value,delta,progress=None):
+        turns=messages(value)
         with self.lock:
             if self.status!='ready':raise RuntimeError('请等待引擎就绪')
-            if not isinstance(text,str) or not text.strip() or len(text)>1800000:raise ValueError('请输入有效文本')
             config=dict(self.config)
             if config['limit']>=self.loaded['ctx']:raise ValueError('输出上限须小于已加载窗口')
             self.status='busy'
             self.note='正在生成'
         try:
-            result=generate(self.port,text,config,delta)
-            self.history.append(result)
-            self.history=self.history[-60:]
+            result=generate(self.port,turns,config,delta,progress)
+            with self.lock:
+                self.history.append(result)
+                self.history=self.history[-60:]
             return result
         finally:
             with self.lock:
@@ -226,3 +235,4 @@ class Engine:
         if self.worker:self.worker.join()
         self.sensor.join(timeout=10)
         if self.fetcher:self.fetcher.join(timeout=3)
+        self.counter.close()

@@ -31,12 +31,17 @@ function hint(){
  const restart=latest?.loaded&&['ctx','threads'].some(k=>latest.loaded[k]!==val(k));
  el('hint').textContent=restart?'已加载的运行参数不同，停止并重新启动后应用。':long?'长上下文会增加显存占用。输入与输出共用 '+val('ctx')/1024+'K 窗口。':'输入和输出共用上下文窗口。建议为回答预留足够空间。';
  el('save').disabled=!edited;
+ if(typeof refreshChat==='function'&&latest)refreshChat();
 }
 el('tune').oninput=()=>{edited=true;hint()};
 el('reset').onclick=()=>{if(latest)fill(latest.config)};
-async function post(op,data={}){
- const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Arclume':key},body:JSON.stringify(data)});
- if(!r.ok)throw Error((await r.json()).error||'请求失败');
+async function post(op,data={},signal){
+ const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Arclume':key},body:JSON.stringify(data),signal});
+ if(!r.ok){
+  if(r.status===403)throw Error('控制台已重启，请刷新本页后重试');
+  if(r.status===413)throw Error('对话过长，请缩短消息或新建对话');
+  throw Error((await r.json()).error||'请求失败');
+ }
  return r;
 }
 el('tune').onsubmit=async e=>{
@@ -63,7 +68,7 @@ function draw(rows){
  const v=rows.map(x=>x[metric]), valid=v.filter(Number.isFinite);
  const sig=[w,h,metric,...v].join('|');if(sig===chartKey)return;chartKey=sig;
  el('empty').hidden=valid.length>0;
- el('empty').textContent=rows.length?'该指标暂无有效读数':'试跑后将显示逐条请求曲线';
+ el('empty').textContent=rows.length?'该指标暂无有效读数':'发送消息后显示请求曲线';
  const max=metric==='accepted'?100:Math.max(4,Math.ceil(Math.max(...valid,0)*1.1/4)*4),left=44;
  const x=i=>left+(w-left-8)*(rows.length===1?.5:i/(rows.length-1));
  const y=n=>h-12-(h-23)*n/max;
@@ -112,38 +117,14 @@ function paint(s){
  el('receipt').textContent=s.work||'从 Hugging Face 获取固定版本，支持续传，完成后校验 SHA-256。';
  el('install').disabled=s.fetching||!off;el('install').textContent=s.fetching?'处理中…':s.model.missing.length?'下载并校验':'重新校验';
  el('cards').innerHTML=[0,1].map(i=>gpu(s.boards[i]||{},i)).join('');
- const r=s.history.at(-1)||{};
+ const r=sending?live:(s.history.at(-1)||{});
  for(const k of all('[data-key]'))k.querySelector('b').textContent=num(r[k.dataset.key],{rate:2,accepted:1,ttft:0}[k.dataset.key]);
  draw(s.history);
- el('send').disabled=sending||s.status!=='ready'||!el('prompt').value.trim();
- if(!sending&&(el('output').hidden||!s.history.length))el('usage').textContent=s.status==='ready'?'Ctrl + Enter 发送':s.status==='busy'?'等待上一次请求完成':'先启动引擎，再发送请求';
+ refreshChat();
 }
 let tick=0;
 async function update(){
  const i=++tick;
  try{const s=await (await fetch('/api/state')).json();if(i===tick)paint(s)}
- catch{if(i===tick){el('notice').textContent='控制台连接中断，请检查启动窗口';el('power').disabled=el('send').disabled=true}}
+ catch{if(i===tick){el('notice').textContent='控制台连接中断，请检查启动窗口';el('power').disabled=true;if(!sending)el('send').disabled=true}}
 }
-el('prompt').oninput=()=>{el('send').disabled=sending||latest?.status!=='ready'||!el('prompt').value.trim()};
-el('prompt').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter'&&!e.isComposing)el('send').click()};
-el('send').onclick=async()=>{
- if(sending)return;
- if(edited){announce('请先保存参数或还原改动，再试跑');return}
- sending=true;el('send').disabled=true;el('usage').textContent='等待首字…';el('output').textContent='';el('output').hidden=false;
- try{
-  const res=await post('chat',{prompt:el('prompt').value}),stream=res.body.pipeThrough(new TextDecoderStream());
-  let pending='',done=false;
-  for await(const block of stream){
-   const lines=(pending+block).split('\n');pending=lines.pop();
-   for(const line of lines)if(line){
-    const data=JSON.parse(line);
-    if(data.error)throw Error(data.error);
-    if(data.delta){el('output').append(document.createTextNode(data.delta));el('usage').textContent='生成中…'}
-    if(data.result){const r=data.result;done=true;el('usage').textContent='输入 '+r.prompt+'　输出 '+r.tokens+'　·　首字 '+r.ttft+' ms'}
-   }
-  }
-  if(!done)throw Error('连接中断')
- }catch(e){announce(e.message);el('usage').textContent='请求未完成'}
- finally{sending=false;await update()}
-};
-update();setInterval(update,1250);

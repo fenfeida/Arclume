@@ -21,6 +21,9 @@ if not exist "windows\runtime\arclume.exe" (
  echo Building Arclume. First build may take over an hour.
  %PY% -B arclume.py build || goto error
 )
+if not exist "windows\runtime\arclume-count.exe" (
+ call windows\count.cmd || goto error
+)
 %PY% -B arclume.py web --open %*
 if errorlevel 1 goto error
 exit /b 0

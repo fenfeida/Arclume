@@ -27,6 +27,6 @@ python3 arclume.py web --open
 
 - [build.sh](build.sh) 从 `src/b-line` 配置 Ninja，生成 `linux/build`。可设置 `ARCLUME_JOBS=1 bash linux/build.sh` 减少并发。启动脚本仅在缺少主程序或设备枚举器时构建，更新代码后请显式运行构建命令。
 - [overlays.json](overlays.json) 保留 S842 启动链的 5 个替换编译单元和 17 个共享库。[overlays.cmake](overlays.cmake) 将它们加入构建。启动器只给推理子进程按清单顺序设置 `LD_PRELOAD`，不要将这些库全局导出。
-- 输出包括 `xenithium-server`、`devices` 及共享库。缺少设备时检查 Level Zero、设备访问权限和内核驱动。缺库时先在同一终端加载 oneAPI 环境，再检查 `ldd linux/build/xenithium-server` 的输出。请勿用 root 启动网页。
+- 输出包括 `xenithium-server`、`devices`、用于预览对话长度的 `arclume-count` 及共享库。缺少设备时检查 Level Zero、设备访问权限和内核驱动。缺库时先在同一终端加载 oneAPI 环境，再检查 `ldd linux/build/xenithium-server` 的输出。请勿用 root 启动网页。
 - 页面尽可能读取 sysfs 和 hwmon 传感器。缺少整卡显存计数器时尝试用本进程的 DRM fdinfo 统计驻留量。缺失读数会留空。用户须自行确认显卡空闲并查看散热情况。
 - 先完成 `python3 benchmarks/replay.py --run b --one`，再按[复验说明](../benchmarks/README.md)切换长窗口。历史长上下文记录来自 S276，复验结果需另记版本、草稿和窗口。

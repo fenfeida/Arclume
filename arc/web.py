@@ -8,7 +8,7 @@ from .download import ROOT
 def create(engine,port):
     key=secrets.token_urlsafe(32)
     assets={'/':('index.html','text/html'),'/style.css':('style.css','text/css'),
-            '/app.js':('app.js','application/javascript'),'/mark.svg':('mark.svg','image/svg+xml')}
+            '/app.js':('app.js','application/javascript'),'/chat.js':('chat.js','application/javascript'),'/mark.svg':('mark.svg','image/svg+xml')}
     class Local(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def header(self,code,typ,size=None):
@@ -46,12 +46,20 @@ def create(engine,port):
                     return self.answer({},413)
                 data=json.loads(self.rfile.read(n))
                 if not isinstance(data,dict):raise ValueError('Invalid object')
-                if self.path=='/api/chat':
+                if self.path in ('/api/chat','/api/count'):
+                    if ('messages' in data)==('prompt' in data):
+                        raise ValueError('请选择一种消息格式')
+                    value=data.get('messages',data.get('prompt'))
+                    if self.path=='/api/count':
+                        return self.answer(engine.preview(value))
                     self.header(200,'application/x-ndjson')
                     def send(**kw):
                         self.wfile.write((json.dumps(kw,ensure_ascii=False)+'\n').encode('utf8'))
                         self.wfile.flush()
-                    try:send(result=engine.prompt(data.get('prompt'),lambda t:send(delta=t)))
+                    try:
+                        result=engine.prompt(value, lambda t:send(delta=t),
+                                             lambda stats:send(progress=stats))
+                        send(result=result)
                     except (ConnectionAbortedError,BrokenPipeError,ConnectionResetError):pass
                     except Exception as exc:send(error=str(exc)[:280])
                     return

@@ -29,7 +29,7 @@ class Files(unittest.TestCase):
         self.assertEqual(len(linux['objects']),5)
         for name in [*linux['objects'],*linux['plugins'].values()]:
             self.assertTrue((base/'linux'/name).is_file(),name)
-        for name in ['index.html','app.js','style.css','mark.svg']:
+        for name in ['index.html','app.js','chat.js','style.css','mark.svg']:
             self.assertTrue((base/'web'/name).is_file())
 
     def test_models(self):
@@ -184,7 +184,7 @@ class HTTP(unittest.TestCase):
                     self.assertEqual(call('/api/save',long,h)[0],200)
                     self.assertEqual(json.loads(call('/api/state')[1])['config'],long)
                     self.assertEqual(json.loads(engine.path.read_bytes()),long)
-                    with patch.object(runtime,'generate',side_effect=lambda p,s,c,d:(d('弧光'),{'tokens':2})[1]):
+                    with patch.object(runtime,'generate',side_effect=lambda p,s,c,d,progress:(d('弧光'),{'tokens':2})[1]):
                         engine.status='ready'
                         engine.loaded=long
                         rows=call('/api/chat',{'prompt':'hi'},h)[1].splitlines()
