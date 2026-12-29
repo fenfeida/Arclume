@@ -191,7 +191,7 @@ the settings catalog (every catalog hunk was dropped or redone as an environment
   at 6K and 32K and its greedy text differs from the default (it is not bit-identical), so it stays off.
 - Ours: `tool_choice: "none"` renders no tools on Qwen4 and Qwen3.8 and the server logs a warning when a dropped call leaves the reply empty (reported in nxtlvlyt/b-line issue #10);
   a `toolcall-set` host test; the Qwen4 and Qwen3.8 chat goldens run against upstream's checkpoint-encoder goldens (differences listed in the release notes);
-  12 GB / 16 GB small-card presets with the DFlash 2 drafter, `scripts/install.sh --small-cards`, `XEN_VRAM_CAP_GIB` ([docs/SMALLCARD.md](docs/SMALLCARD.md)).
+  12 GB / 16 GB small-card presets with the DFlash 2 drafter, `scripts/install.sh --small-cards`, `XEN_VRAM_CAP_GIB` (`docs/SMALLCARD.md`).
 
 ## Rebase onto upstream Xenithium `ab8e45b8` (3 Dec 2026) and Qwen4 wiring
 

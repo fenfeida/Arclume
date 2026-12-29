@@ -19,7 +19,12 @@ def report():
         n=104 if phase=='3a' else 36
         ref=linux['a842b' if phase=='3a' else 'b842b']
         if int(ref['rc'])!=0:raise ValueError("Linux reference incomplete")
-        item={'Linux S842':int(ref['tokens'])/float(ref['decode_s'])}
+        item={}
+        # b842b is a single run, not separate cold and hot measurements.
+        if phase == '1b':
+            result['b842b'] = {'Linux S842': int(ref['tokens'])/float(ref['decode_s'])}
+        if phase == '3a':
+            item['Linux S842']=int(ref['tokens'])/float(ref['decode_s'])
         for variant in ('s842u1','250'):
             data=[r for r in rows if r['phase']==phase and r['version']==variant]
             if len(data)!=n or any(r['no_draft_match']!='1' for r in data):
@@ -87,10 +92,26 @@ def request(q,suite,port):
     seconds=(last if suite=='b' else end)-first
     return dict(kind=q['kind'],input_tokens=usage["prompt_tokens"],output_tokens=n,ttft_s=first,
                 timed_tokens=(n if suite=='b' else n-1) if timed else 0,decode_s=seconds if timed else 0,
-                wall_s=end,windows_no_draft_match=h.hexdigest()==q["windows_no_draft_sha256"])
+                wall_s=end,output_sha256=h.hexdigest(),windows_no_draft_match=h.hexdigest()==q["windows_no_draft_sha256"])
 
-def replay(suite,port,limit=None):
+def cases_for(suite, order="windows"):
     cases=[json.loads(s) for s in (HERE/f'{suite}.jsonl').read_text('utf8').splitlines() if s.strip()]
+    if suite == 'b' and order == 'linux':
+        # Rebuild the kind order recorded in b842b. Repeated cases keep their seed order.
+        from collections import defaultdict, deque
+        groups = defaultdict(deque)
+        for case in cases:
+            groups[case["kind"].rsplit("-", 1)[0]].append(case)
+        with (HERE/'linux-requests.csv').open(encoding='utf8') as f:
+            kinds = [r['kind'] for r in csv.DictReader(f) if r['tag']=='b842b']
+        cases = [groups[k].popleft() for k in kinds]
+        if any(groups.values()):
+            raise ValueError("Unmatched Linux B requests")
+    return cases
+
+
+def replay(suite, port, limit=None, order="windows"):
+    cases = cases_for(suite, order)
     rows=[]
     for i,case in enumerate(cases[:limit],1):
         row=request(case,suite,port)
@@ -108,7 +129,9 @@ if __name__=='__main__':
     mode.add_argument('--run',choices=['a','b','bba'],help='send real requests to an already running local engine')
     parser.add_argument('--port',type=int,default=18089)
     parser.add_argument('--one',action='store_true',help='only the first item of each requested stage')
+    parser.add_argument('--order',choices=['linux','windows'],default='windows',
+                        help='B case order matching the selected historical report')
     args=parser.parse_args()
     if not args.run:print(json.dumps(long_report() if args.long else report(),indent=2))
     else:
-        for phase in args.run:replay(phase,args.port,1 if args.one else None)
+        for phase in args.run:replay(phase,args.port,1 if args.one else None, args.order)

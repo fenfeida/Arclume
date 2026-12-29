@@ -86,4 +86,4 @@ if __name__=='__main__':
     p.add_argument('--port',type=int,default=18089)
     args=p.parse_args()
     report=both(args.port,args.ctx)
-    if not all(row['ordered'] and row['output']==256 for row in report):raise SystemExit(1)
+    if not all(row['exact'] and row['ordered'] and row['found']==3 and row['output']==256 and row['cached']==0 for row in report):raise SystemExit(1)

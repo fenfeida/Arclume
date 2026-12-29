@@ -9,7 +9,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from arc import download, hardware, runtime, web
+from arc import download, hardware, native, runtime, web
 from benchmarks import replay
 
 class DownloadResponse(io.BytesIO):
@@ -128,8 +128,8 @@ class Launch(unittest.TestCase):
     def test_arguments(self):
         for ctx in (4096,8192,16384,32768,65536,131072,262144):
             for is_windows in (True,False):
-                with patch.object(runtime,'WIN',is_windows),patch.object(runtime,'RUNTIME',Path('build')),patch.object(Path,'is_file',return_value=True):
-                    cmd,env=runtime.command(hardware.environment(),dict(runtime.DEFAULT,ctx=ctx),
+                with patch.object(native,'WIN',is_windows),patch.object(native,'RUNTIME',Path('build')),patch.object(Path,'is_file',return_value=True):
+                    cmd,env=native.command(hardware.environment(),dict(runtime.DEFAULT,ctx=ctx),
                                             'bl-mix' if is_windows else 'bl-dblaze',18089)
                 for key in ('--context','--kv-pool-tokens'):
                     self.assertEqual(cmd[cmd.index(key)+1],str(ctx))
@@ -151,7 +151,7 @@ class Launch(unittest.TestCase):
         values=replay.report()
         self.assertAlmostEqual(values['2b']['Windows 250'],254.71436,4)
         self.assertAlmostEqual(values['3a']['Windows 250'],221.40953,4)
-        self.assertAlmostEqual(values['2b']['Linux S842'],248.26984,4)
+        self.assertAlmostEqual(values['b842b']['Linux S842'],248.26984,4)
         for name,n in [('b',18),('a',52)]:
             cases=[json.loads(x)for x in (replay.HERE/(name+'.jsonl')).read_text('utf8').splitlines()]
             self.assertEqual(len(cases),n)

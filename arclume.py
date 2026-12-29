@@ -3,22 +3,16 @@ import argparse
 import os
 from pathlib import Path
 import signal
-import subprocess
 import sys
 import time
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from arc import download as dl
-from arc.hardware import WIN, ROOT, PLATFORM, SERVER, environment, probe, choose, devices
-from arc.runtime import Engine, validate, DEFAULT
+from arc.hardware import WIN
+from engine import buses, prepare
+from arc.runtime import Engine, validate
 from arc.web import create
 from arc.gateway import running, check_model, web_active
-
-def buses(s):
-    ids=tuple(map(int,s.split(',')))
-    if len(set(ids))!=2 or len(ids)!=2 or min(ids)<0 or max(ids)>255:
-        raise argparse.ArgumentTypeError("Specify two distinct decimal PCI buses, e.g. 3,7")
-    return ids
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -45,33 +39,8 @@ def main():
     if a.models_dir:dl.MODELS=a.models_dir.expanduser().resolve()
     draft={'mix':'bl-mix','dblaze':'bl-dblaze','both':'both'}[a.draft]
     if draft=='both' and a.action!='models':p.error('--draft both is for models only')
-    if a.action=='models':
-        dl.acquire(draft,a.verify,a.metadata_only)
-        return 0
-    if a.action=='setup':
-        if WIN:
-            dl.setup_windows()
-            return 0
-        print("Use the Linux prerequisites from linux/README.md, then python3 arclume.py build")
-        return 0
-    if a.action=='build':
-        env=dict(os.environ,ARCLUME_JOBS=str(a.jobs),ARCLUME_PYTHON=sys.executable)
-        if WIN:
-            from windows.tools import driver
-            selected=driver.stage()
-            env['ARCLUME_DRIVER_IGC']='1' if selected else '0'
-            print("AOT backend:", "installed driver" if selected else "oneAPI toolkit",flush=True)
-        return subprocess.call(['cmd.exe','/d','/c','build.cmd']if WIN else ['bash','build.sh'],cwd=PLATFORM,env=env)
-    if a.action=='doctor':
-        inv=dl.inventory(draft)
-        print("System:",sys.platform,"Python:",sys.version.split()[0])
-        print("Model directory:",dl.MODELS)
-        print("Weights:",round(inv["installed"]/2**30,2),"/",round(inv["total"]/2**30,2),"GiB")
-        print("Engine:",SERVER,"OK" if SERVER.is_file() else "not built")
-        print("16GB Arc A770 buses:",[x['bus']for x in probe(environment())])
-        pair,_=devices(a.gpus)
-        print("Selected:",[x['bus'] for x in pair])
-        return 0 if SERVER.is_file() and not inv["missing"] else 1
+    if a.action in ('models', 'setup', 'build', 'doctor'):
+        return prepare(a, draft, panel=True)
     def interrupt(*args):raise KeyboardInterrupt
     if hasattr(signal,'SIGTERM'):signal.signal(signal.SIGTERM,interrupt)
     lan='' if a.no_lan else a.lan

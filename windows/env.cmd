@@ -2,7 +2,7 @@
 if not defined ARCLUME_ONEAPI set "ARCLUME_ONEAPI=%~dp0tools\oneapi"
 set "ONE=%ARCLUME_ONEAPI%\Library"
 if not exist "%ONE%\bin\icx.exe" (
- echo Intel toolkit missing. Run python arclume.py setup from the repository root.
+ echo Intel toolkit missing. Run python engine.py setup from the repository root.
  exit /b 1
 )
 if defined VSCMD_VER goto ready

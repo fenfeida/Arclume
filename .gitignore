@@ -1,4 +1,6 @@
 /.local/
+/dist/
+/Arclume-U72-features.bin.gz
 /.cache/
 /models/
 /runs/

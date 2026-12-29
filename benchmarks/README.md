@@ -1,8 +1,54 @@
 # 双 A770 实测与复验
 
-所有速度均以 token/s 表示。首字时间从请求开始到第一段非空文本，生成速度只计随后生成阶段。模型装载和双卡预热单列。历史记录与从当前源码重跑的结果应分开保留。
+[测试参数、测量口径与外部参考](METHODS.md) · [全部数值汇总 JSON](summary.json) · [历史 Linux](linux-metrics.csv) · [历史 Windows](windows-requests.csv) · [排序开关与交错复验](windows-runs.csv)
 
-## 长上下文
+## Windows 纯引擎复测
+
+Windows 11 x64，双 Intel Arc A770 16 GB，32 GB 内存，驱动 32.0.101.9261。Qwen4-35B-A3B B-Line INT4、Mix DFlash2、TP2、单槽、6 个线程、INT8-v4 KV、前缀复用关闭。直接调用 engine.py 启动的原生服务。使用本仓库此前构建的 arclume.exe，SHA-256 与 [windows-from-source.json](windows-from-source.json) 相同。此次更改启动和测量路径，未重新编译推理内核。
+
+### 短提示和混合输入
+
+每次重新装载引擎，窗口 32K，B → B → A。两次共 176 个请求，逐条比对正文 SHA-256 全部通过。前两遍计时均为每次 9,216 个输出词元，A 每次 18,957 个计时词元。两次启动的[内核预热和退出检查](native/receipts.json)与测速分开记录。
+
+| 数据 | B 第一遍 | B 第二遍 | A 混合 |
+| --- | ---: | ---: | ---: |
+| [重启 1](native/windows-01.jsonl) | 235.24 | 250.53 | 214.59 |
+| [重启 2](native/windows-02.jsonl) | 230.52 | 250.33 | 211.05 |
+| **合并解码 token/s** | **232.86** | **250.43** | **212.81** |
+| 含首字 token/s | 213.44 | 229.27 | 168.81 |
+| 单条速度中位数 | 236.00 | 272.93 | 244.36 |
+| 首字 P50 / P95，ms | 181 / 302 | 178 / 262 | 169 / 2,412 |
+| 草稿词元接受率 | 37.34% | 37.34% | 34.44% |
+
+热遍拆分见[首页](../README.md)与 [summary.json](summary.json)。A 的单条峰值 504.45 是 x36 的表格转写。Windows 历史 x36 最高 516.51，Linux 历史 x38 最高 523.01。
+
+### 两轮 Agent 代码任务
+
+[固定源码、工具及提示](agent.py)模拟读取 inventory.py 后修补文件或另写测试。每个上限各跑五对，先修补后写新测试，使用第二个已热机的 32K 实例。两步平均时间为两个请求的 wall_s 之和，不含真实文件访问、外部工具执行或排队。合并速度按第二步总词元和总时长求得。
+
+| 任务与原始数据 | 完整结束 | 每次输出 | 合并解码 | 单次最高 | 逐次均值 ± 样本标准差 | 每步接受 | 两步平均 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [修补，上限 1,536](native/agent-1536.jsonl) | 5/5 | 439 | 467.86 | **490.59** | 468.68 ± 21.78 | 6.42 | 1.70 s |
+| [新写，上限 1,536](native/agent-1536.jsonl) | 0/5 | 1,536 | 393.37 | 398.39 | 393.42 ± 5.37 | 5.12 | 4.53 s |
+| [修补，上限 4,096](native/agent-4096.jsonl) | 5/5 | 439 | **478.09** | 482.11 | 478.13 ± 4.36 | 6.42 | 1.67 s |
+| [新写，上限 4,096](native/agent-4096.jsonl) | 5/5 | 2,445 | **388.57** | 392.03 | 388.58 ± 2.66 | 5.08 | 6.90 s |
+
+1,536 上限下新写任务全部被截断，保留在表中供追溯。4,096 上限下修补的 5 份语法树都与预期一致，新写的 5 份都能被 Python 解析。未运行生成代码，未测测试覆盖率。真实 DSH 使用数据另见[匿名统计](dsh-aggregate.json)与[计算边界](METHODS.md)。
+
+### 纯引擎长台账
+
+新进程装载 262,144 词元窗口，依次发送四种长度的两份不同台账。输入量已包含模板，输出均为 256。历史最佳分段预填充 3,629 token/s 出现在 历史 Windows 256K 的第 19 个非空记录区间。本轮纯引擎最高 3,420 token/s。详见[非空预填充区间](native/prefill.csv)和[逐轮台账](native/ledgers.json)。
+
+| 目标长度 | 有效读入 token/s | 平均首字 s | 平均总耗时 s | 两轮解码 token/s | 平均 | 核验 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32K | 3,025.66 | 10.745 | 11.808 | 234.07 / 246.13 | 240.10 | 6/6 |
+| 64K | 3,208.87 | 20.344 | 21.459 | 225.99 / 231.18 | 228.58 | 6/6 |
+| 128K | 3,302.54 | 39.611 | 40.851 | 200.15 / 211.18 | 205.66 | 6/6 |
+| 256K | 3,215.85 | 81.437 | 83.040 | 150.37 / 168.71 | 159.54 | 6/6 |
+
+各台账均无缓存命中。用于验证容量与固定位置检索，不能代表任意长文任务质量。每次服务退出都检查了 6 个链路计数，错误均为 0，内存池已清空。
+
+## 历史长上下文
 
 每个窗口按 1K = 1,024 个词元计算。每轮使用固定种子的合成中文台账，约 5%、50%、95% 处分别插入核验码。每个长度使用两份不同输入。输入长度含聊天模板，生成上限 256，温度为 0，关闭思考和前缀缓存。核对首行三个八位数、顺序、输出长度、实际输入数量和缓存命中。表中的时间和生成速度是两轮算术平均值，每轮生成速度为 (输出数 − 1) / (总时间 − 首字时间)。
 
@@ -23,40 +69,56 @@
 
 [ledger.py](ledger.py) 与 [ledger.json](ledger.json) 保存生成算法、补齐文本和原始 SHA-256。已逐字节核对两份台账在四种窗口下的八个输入。无需下载额外分词器。
 
-## 短提示和混合任务
+## 历史短提示和混合任务
 
 | 阶段 | Windows 原版 s842u1 | Windows 250 | Linux S842 历史参考 |
 | --- | ---: | ---: | ---: |
-| B 第一遍 | 240.58 | 245.85 | 248.27 |
-| B 第二遍 | 248.13 | **254.71** | 248.27 |
+| Windows B 第一遍 | 240.58 | 245.85 | — |
+| Windows B 第二遍 | 248.13 | **254.71** | — |
+| Linux B 单次复验 | — | — | 248.27 |
 | A 混合题 | 225.26 | 221.41 | **235.43** |
 
 - Windows 依次运行 B、B、A。旧版为 win647 与 win650，250 配置为 win648 与 win649，每版两次重新启动，每次 18 + 18 + 52 个请求，共 352 条。[逐请求记录](windows-requests.csv) 中 352 个答案的 SHA-256 均与同平台关闭草稿后的参考一致。速度按计时词元总数除以对应生成时间总和计算。
-- [B 组](b.jsonl) 为短提示，最长 236 个输入词元，每条生成 512 个词元。保留历史计算方法，分子为完整输出数，分母为首段到末段非空文本的时间差。第二遍在已热机进程内重复，Windows 每个版本每遍合计 18,432 个词元。Linux 两格均引用 **同一条** b842b 记录，不能据此推算 Linux 冷热差。
+- [B 组](b.jsonl) 为短提示，最长 236 个输入词元，每条生成 512 个词元。保留历史计算方法，分子为完整输出数，分母为首段到末段非空文本的时间差。第二遍在已热机进程内重复，Windows 每个版本每遍合计 18,432 个词元。Linux 的 b842b 仅测了一遍，不能据此推算 Linux 冷热差。
 - [A 组](a.jsonl) 为混合任务，按输出数减一与首字到请求结束的时间差计算。排除数学短答、低于 16 个输出词元和无可计时生成段的请求。Linux 引用 a842b，窗口 8K。Windows 窗口为 32K。平台间部分输出不同，同题不保证生成路径一致。
 - [Linux 汇总](linux-metrics.csv) 和 [逐请求数值](linux-requests.csv) 保留 S720 与 S842 的历史复验。跨平台还存在草稿、驱动与运行环境差异。短提示表现不能外推到混合任务和长输入。网页即时速度采用 (输出数 − 1) / (总时间 − 首字时间)，不会直接等于 B 组历史口径。
 
-## 如何复验
+## 在完整仓库里复验
 
-从仓库根目录执行。Linux 将 `python` 换成 `python3`。仅查看历史汇总无需显卡或模型。
+以下命令从仓库根目录执行，Linux 使用 python3，Windows 可用 py -3。仅需离线核对时无需显卡或权重。
 
-```console
+~~~console
+python benchmarks/report.py --check
+python benchmarks/report.py
 python benchmarks/replay.py
 python benchmarks/replay.py --long
-```
+python calibration/reproduce.py
+~~~
 
-复验短提示时，先启动 `python arclume.py serve --ctx 32768` 并等待 READY。另开终端执行以下命令。第一条仅作连通性检查。要记录严格的第一遍结果，检查后重启引擎，期间不要发送其他请求。
+第一条逐项复算并核对公开汇总。第二条打印详细结果。后两条 replay 命令仅复算旧版对照和历史 Windows 台账。
 
-```console
-python benchmarks/replay.py --run b --one
-python benchmarks/replay.py --run bba
-```
+### 真机短题与代码任务
 
-复验 256K 时，先退出旧实例，使用 `python arclume.py serve --ctx 262144`。确认双卡空闲、没有其他测试请求。另开终端运行下列任一命令。复验 128K 时两处窗口都改成 `131072`。
+先按[部署清单](../DEPLOY.md)启动 `python engine.py serve --ctx 32768`，等待 READY。保持单客户端。另开一个终端，在第一个实例只执行第一条。然后停止、重新加载相同配置，再执行后三条。结果文件必须是新路径。正式测速前不要发送 smoke 或其他生成请求。
 
-```console
-python benchmarks/long_context.py --ctx 262144
+~~~console
+python benchmarks/measure.py --out first.jsonl
+python benchmarks/measure.py --out second.jsonl
+python benchmarks/agent.py --repeat 5 --max-tokens 1536 --out pilot.jsonl
+python benchmarks/agent.py --repeat 5 --max-tokens 4096 --out coding.jsonl
+~~~
+
+Linux 历史复验分别加载 32K 和 8K。前者运行 `python3 benchmarks/measure.py --order linux --run b --out linux-b.jsonl`，后者运行 `python3 benchmarks/measure.py --order linux --run a --out linux-a.jsonl`。该选项按已存 Linux CSV 中的题型行序回放，组内保留 JSONL 顺序。窗口、驱动、草稿与输出路径的差异都可能改变结果。`windows_no_draft_match` 只对比 Windows 正文，不能直接作为 Linux 正确性判断。只需连通性测试可用 `python benchmarks/replay.py --run b --one`。
+
+### 真机长台账
+
+另启 `python engine.py serve --ctx 262144`。在新终端依次执行下列命令。每条发送两份输入，打印后自动检查实际输入长度、输出、缓存和核验码。更换端口时给客户端和引擎加相同的 `--port`。
+
+~~~console
+python benchmarks/ledger.py --ctx 32768
+python benchmarks/ledger.py --ctx 65536
+python benchmarks/ledger.py --ctx 131072
 python benchmarks/ledger.py --ctx 262144
-```
+~~~
 
-`long_context.py` 会先发送小输入以校准长度。`ledger.py` 直接校验并发送两份完整台账。端口有变化时给脚本加上相同的 `--port`。分享结果时建议附上版本、平台、显卡驱动、系统内存、所用草稿、窗口、首字时间和生成数量。提交前请移除个人路径、认证信息、对话和本地服务日志。
+只想做短答检索时用 `python benchmarks/long_context.py --ctx 262144`。该脚本会先校准输入长度，不计入上述台账。提交数据前请阅读[贡献说明](../CONTRIBUTING.md)。

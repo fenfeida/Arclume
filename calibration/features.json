@@ -1,0 +1,11 @@
+{
+  "archive": "Arclume-U72-features.bin.gz",
+  "sha256": "21782ba99b7727019814c0517e706dbf97fb0e3a471439da1df96d02a3c41e82",
+  "bytes": 38698780,
+  "expanded": 159689140,
+  "training_positions": 8890,
+  "samples": 36668,
+  "groups": 6,
+  "features": 32,
+  "classes": 17
+}

@@ -2,6 +2,8 @@
 
 弧光在推理主机上提供 OpenAI 兼容的文本接口。每台客户端只需要自己的 Harness、弧光密钥，以及局域网连接使用的公开证书。模型和 Intel 运行库留在主机。
 
+本指南使用完整仓库中的 `arclume.py`。仅需本机无鉴权的 18089 时，请使用[单平台纯引擎](../DEPLOY.md)。`engine.py serve` 不启动网关，`arclume.py serve` 启动引擎与网关，`arclume.py web` 还会提供管理台。三种方式选择其一。
+
 ## 先在主机上操作
 
 1. 按 [Windows](../windows/README.md) 或 [Linux](../linux/README.md) 说明启动控制台，加载模型并等待引擎就绪。点击「API 接入」或进入 [本机接入页](http://127.0.0.1:18090/)。

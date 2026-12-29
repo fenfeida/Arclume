@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 253" width="1060" height="253" role="img" aria-labelledby="title desc">
+  <title id="title">Arclume · 弧光</title>
+  <desc id="desc">Dual Intel Arc A770, 16 GB each. Windows measurements. 3,629 tokens per second on a prefill interval, 490.59 tokens per second for one code edit, 256K total context tested.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".5">
+      <stop stop-color="#0d2025"/><stop offset="1" stop-color="#0b1820"/>
+    </linearGradient>
+    <linearGradient id="line">
+      <stop stop-color="#299e94" stop-opacity="0"/><stop offset="1" stop-color="#69efd3"/>
+    </linearGradient>
+    <clipPath id="edge"><rect width="1060" height="253" rx="19"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" fill="#eefaf9">
+    <rect width="1060" height="253" fill="url(#bg)"/>
+    <path d="M649 86 Q779 87 900 4 T1085 47 M690 86 Q802 87 915 13 T1085 65 M730 86 Q825 87 930 22 T1085 83 M770 86 Q848 87 945 31 T1085 101 M820 86 Q877 87 960 40 T1085 119"
+          fill="none" stroke="url(#line)" stroke-width="1.3" opacity=".36"/>
+    <g transform="translate(32 23)" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M3 31C18-4 19-5 29 16" stroke="#23b6a4"/><path d="M14 31C23 10 28 9 37 31" stroke="#8df6d6"/>
+    </g>
+    <text x="86" y="55" font-size="33" font-weight="650" letter-spacing="-.7">Arclume</text>
+    <text x="245" y="52" font-size="17" fill="#b3cece" letter-spacing="1.2">2 × ARC A770 16 GB    /    QWEN4-35B-A3B</text>
+    <path d="M34 86H1026 M363 110V222 M726 110V222" stroke="#28454b"/>
+    <g fill="#87e5d3" font-size="15" letter-spacing="2.1" font-weight="600">
+      <text x="36" y="128">PREFILL · PEAK</text><text x="398" y="128">CODE EDIT · PEAK</text><text x="763" y="128">CONTEXT</text>
+    </g>
+    <g font-size="52" font-weight="650" letter-spacing="-1.4">
+      <text x="34" y="185">3,629</text><text x="396" y="185">490.59</text><text x="760" y="185">256K</text>
+    </g>
+    <g fill="#b3cece" font-size="19"><text x="179" y="184">tok/s</text><text x="573" y="184">tok/s</text><text x="900" y="184">tokens</text></g>
+    <g fill="#b3cece" font-size="16">
+      <text x="36" y="219">38,400 tokens · 15 calls</text><text x="398" y="219">1 edit · 439 output tokens</text><text x="763" y="219">261,888 in + 256 out</text>
+    </g>
+  </g>
+</svg>

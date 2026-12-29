@@ -1,0 +1,79 @@
+{
+  "windows_exe_sha256": "1909e86686f6c1a811d9b5ff97d021c2ad70b9ce2757392db3361d810b78653c",
+  "runs": {
+    "previous-256k": {
+      "max_model_len": 262144,
+      "warmup_ms": 15117,
+      "pool_drained": true,
+      "link_errors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active_flags": [
+        "S842_POLICY=3",
+        "S842_KV_FORWARD=1",
+        "S842_CAND_GRAPH=1",
+        "S842_HOST_ROWS=2"
+      ]
+    },
+    "windows-01": {
+      "max_model_len": 32768,
+      "warmup_ms": 16335,
+      "pool_drained": true,
+      "link_errors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active_flags": [
+        "S842_POLICY=3",
+        "S842_KV_FORWARD=1",
+        "S842_CAND_GRAPH=1",
+        "S842_HOST_ROWS=2"
+      ]
+    },
+    "windows-02": {
+      "max_model_len": 32768,
+      "warmup_ms": 16786,
+      "pool_drained": true,
+      "link_errors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active_flags": [
+        "S842_POLICY=3",
+        "S842_KV_FORWARD=1",
+        "S842_CAND_GRAPH=1",
+        "S842_HOST_ROWS=2"
+      ]
+    },
+    "native-256k": {
+      "max_model_len": 262144,
+      "warmup_ms": 21128,
+      "pool_drained": true,
+      "link_errors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active_flags": [
+        "S842_POLICY=3",
+        "S842_KV_FORWARD=1"
+      ]
+    }
+  }
+}
