@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -30,7 +31,12 @@ def verify(folder):
                          'arc/runtime.py', 'arclume.py', 'windows/tools/lan-cert.ps1', '.local', 'models'):
                 if (root/omit).exists():
                     raise ValueError('Unexpected ' + omit)
-            paths = [root/platform/'README.md', root/'DEPLOY.md', root/'LICENSE', root/'models.lock.json']
+            for doc in [*root.glob('*.md'), root/platform/'README.md']:
+                for target in re.findall(r'\]\(([^ )]+)\)', doc.read_text('utf8')):
+                    name = target.split('#', 1)[0]
+                    if name and '://' not in name and not (doc.parent/name).exists():
+                        raise ValueError(f'Missing {target} linked from {doc.name}')
+            paths = [root/'.gitignore', root/platform/'README.md', root/'DEPLOY.md', root/'LICENSE', root/'models.lock.json']
             if platform == 'windows':
                 paths += [root/'windows/src'/t['path'] for t in json.loads((root/'windows/targets.json').read_bytes())]
                 paths += [root/'windows'/f for f in ('build.cmd', 'tools/vram.py', 'tools/oneapi-lock.json')]

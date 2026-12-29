@@ -8,7 +8,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMON = ('engine.py', 'arc/__init__.py', 'arc/download.py', 'arc/base.json',
+COMMON = ('.gitignore', 'engine.py', 'arc/__init__.py', 'arc/download.py', 'arc/base.json',
           'arc/hardware.py', 'arc/native.py', 'models.lock.json', 'DEPLOY.md',
           'LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'UPSTREAM-CHANGES.md', 'licenses')
 OMIT = {'windows/tools/lan-cert.ps1', 'windows/count.cmd'}
@@ -40,6 +40,11 @@ def package(destination):
         for name in (*COMMON[:-1], platform + '/README.md'):
             if name not in files:
                 raise ValueError('Missing ' + name)
+        if platform == 'linux':
+            # The Windows lock is deliberately outside this platform archive.
+            files['THIRD_PARTY.md'] = files['THIRD_PARTY.md'].replace(
+                b'](windows/tools/oneapi-lock.json)',
+                f'](https://github.com/fenfeida/Arclume/blob/{rev}/windows/tools/oneapi-lock.json)'.encode())
         files['SOURCE_COMMIT'] = (rev + '\n').encode()
         files['README.md'] = (
             f'# Arclume · {platform.title()} · S842\n\n'
